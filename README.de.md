@@ -11,7 +11,7 @@
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Dokumentation und Screenshots sind auf **v0.17.0 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Dokumentation und Screenshots sind auf **v0.18.0 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria ist ein privates Hobbyprojekt und steht in keiner Verbindung zum Anbieter des Eltern-Portals. Die Integration liest die Webseiten des Portals aus, weil es keine offizielle Schnittstelle gibt; Änderungen am Portal können einzelne Funktionen jederzeit stören. Nutzung auf eigene Verantwortung, ohne Gewähr. Fehler und Wünsche gerne als [Issue](https://github.com/FabusMingAI/ha-schulmanager/issues) – Antworten kommen, wenn Zeit ist.
@@ -50,6 +50,18 @@ Originaltexte von Mitteilungen und Anhängen können passende Stunden befristet 
 Die Erkennung prüft konservativ deutsche Formulierungen und Fachkürzel ohne zusätzliche KI-Aufrufe. Sie berücksichtigt vorhandene Mitteilungen des laufenden Schuljahres einschließlich gelesener, erledigter und archivierter Quellen, ohne Aufgaben wieder zu öffnen oder historische Benachrichtigungen auszulösen. Fehlende Klassenangabe, unklare Formulierungen, mehrere Fächer oder ein unbekannter Zeitraum führen zu einem Vorschlag außerhalb des Plans. Vor der Übernahme müssen passende Stunden und ein begrenzter Zeitraum bestätigt werden; „bis auf Weiteres“ benötigt ein Enddatum. Nicht unterstützte Formulierungen können unerkannt bleiben. Das Ausschalten von Mitteilungseinträgen deaktiviert auch diese Überlagerungen.
 
 Für Automationen akzeptiert `timetable_entry` beim Bestätigen einer Unterrichtsänderung optional `start` und `end` (ISO-Daten) sowie `lesson_uids`. Zeiträume über einem Jahr und unpassende Stunden-IDs werden abgelehnt. Wiederherstellen einer unklaren Änderung verwirft den manuell bestätigten Zeitraum und fragt erneut nach.
+
+## Hausaufgaben aus dem Klassenbuch (v0.18.0)
+
+<img src="docs/images/hausaufgaben.png" width="540" alt="Hausaufgaben für zwei Kinder in der gemeinsamen Aufgabenansicht">
+
+In den Integrationsoptionen unter **Abruf → Hausaufgaben aus dem Klassenbuch lesen** einschalten. Das eigene Intervall beträgt standardmäßig 180 Minuten (einstellbar 30–1440); geprüft wird beim normalen Portalabruf. Standardmäßig ausgeschaltet. Späteres Ausschalten beendet den Abruf und behält importierte Aufgaben. Das normale Portalintervall begrenzt die tatsächliche Häufigkeit.
+
+Hausaufgaben erscheinen je Kind als normale Aufgaben unter **Aufgaben** und **Alle**: mit Fach, Quelldatum, Originaltext und Link zum Klassenbuch. Abhaken, wieder öffnen und kommentieren funktioniert über die vorhandenen Bedienelemente und die Home-Assistant-To-do-Liste. Explizite Fälligkeiten erzeugen eine verknüpfte Kalenderfrist; die gemeinsame Liste unterdrückt diese Doublette. Ohne Datum wird keine Frist erfunden. Importierte Aufgaben bleiben auch nach der Fälligkeit offen, bis sie abgehakt werden.
+
+Text- und Datumsänderungen aktualisieren die Aufgabe derselben Unterrichtseinheit und erhalten Erledigt-Status und Kommentare. Eine geänderte Frist setzt ihre Erinnerungsstufen zurück. Zurückgezogene Hausaufgaben bleiben mit einem Hinweis auf den entfernten Quelleintrag sichtbar und werden nicht automatisch erledigt. Der Erstimport überspringt historische überfällige Einträge und löst keine Neu-Ereignisse aus; spätere neue Aufgaben senden `eltern_portal_schulmanager_new_homework`. Reguläre Aufgabenerinnerungen folgen den vorhandenen Erinnerungseinstellungen.
+
+Jeder Klassenbuchabruf prüft die letzten 30 Tage, die kommenden 7 Tage und ältere Tage mit noch offenen Hausaufgaben erneut (ohne Sonntage): ungefähr 33 Seiten je Kind zuzüglich älterer offener Tage, im eigenen Intervall. Dadurch werden spätere Korrekturen erkannt. Rohdaten verfallen normalerweise nach 30 Tagen; Tage mit offenen Aufgaben und die Aufgaben selbst bleiben erhalten. Loginseiten, abweichende Seitendaten und Bereichsfehler erhalten gespeicherte Daten; bei einem Bereichsfehler wird der Hausaufgabensensor nicht verfügbar. Er zählt nicht abgehakte Aufgaben einschließlich überfälliger Aufgaben.
 
 ## Was passiert automatisch
 
@@ -160,7 +172,7 @@ Das Quellcode-Archiv des [neuesten Releases](https://github.com/FabusMingAI/ha-s
 
 ## Releases und Updates
 
-**v0.17.0** öffnet die gemeinsame Übersicht standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.18.0** ergänzt optionale Klassenbuch-Hausaufgaben als dauerhaft abhaktbare Aufgaben mit eigenem Abrufintervall. Einschalten unter Integrationsoptionen → **Abruf**. Die gemeinsame Übersicht öffnet weiterhin standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Seit v0.14.8 enthält die Integration die technische Bronze-/Silber-Selbsteinschätzung mit Verbindungsprüfung bei der Einrichtung, erneuter Anmeldung, Zugangsdatenänderung, Verfügbarkeitsanzeige, erneut zustellbaren Erinnerungen, datensparsamer Diagnose und verbindlicher Testabdeckung. Die Integration hat weiterhin die Einstufung Custom.
 
@@ -253,7 +265,7 @@ Eltern-/Schülerkonten. Das fehlende Recht allein bedeutet nicht, dass der aktue
 Fallback scheitert.
 Siehe [Kompatibilitätsprüfung und offene Entscheidungen](docs/WEBUNTIS_COMPATIBILITY.md).
 
-**Community-Test:** Diese optionale Funktion ist automatisiert getestet, aber noch nicht mit einem echten WebUntis-Konto geprüft. Verlegte/zusätzliche Stunden mit `irregular` ohne ursprüngliche Lehrer-/Raumdaten werden nicht importiert; bei einer Verlegung erscheint gegebenenfalls nur der Ausfall. Bitte mit WebUntis vergleichen und Probleme in [Issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17) mit HA-/WebUntis-Version und anonymisierten Beispielen melden, ohne Zugangsdaten oder Kinder-/Lehrernamen. Der Vertretungssensor bleibt verfügbar, solange eine der beiden Quellen erfolgreich antwortet; gespeicherte Einträge der ausgefallenen Quelle können weiterhin angezeigt werden.
+**Community-Test:** Der Maintainer hat am 28. November 2026 einen erfolgreichen Praxistest bestätigt; [Issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17) ist geschlossen. Die Anbindung ist zusätzlich automatisiert getestet. Verlegte/zusätzliche Stunden mit `irregular` ohne ursprüngliche Lehrer-/Raumdaten werden nicht importiert; bei einer Verlegung erscheint gegebenenfalls nur der Ausfall. Bitte mit WebUntis vergleichen und neue Probleme als [neues Issue](https://github.com/FabusMingAI/ha-schulmanager/issues/new/choose) mit HA-/WebUntis-Version und anonymisierten Beispielen melden, ohne Zugangsdaten oder Kinder-/Lehrernamen. Der Vertretungssensor bleibt verfügbar, solange eine der beiden Quellen erfolgreich antwortet; gespeicherte Einträge der ausgefallenen Quelle können weiterhin angezeigt werden.
 
 
 ## Was in Home Assistant entsteht (pro Kind)
@@ -268,6 +280,7 @@ Siehe [Kompatibilitätsprüfung und offene Entscheidungen](docs/WEBUNTIS_COMPATI
 - `sensor.schule_<kind>_stundenplan`: Zahl der Stunden heute; Tages-, Folgetags- und Wochenplan als Attribute
 - `sensor.schule_<kind>_vertretungen`: Zahl der Änderungen ab heute; Attribute `heute`, `morgen` und alle Einträge (Stunde, Fach, Vertretung, Raum, Info, Art: `entfall`/`vertretung`/`raum`, dazu `lehrkraft_name` und `vertretung_name`, wenn das Kürzel bekannt ist). Neue Einträge kommen als Push, heutige stehen in der Tagesübersicht, alle im Kalender.
 - `sensor.schule_<kind>_krankmeldungen`: Krankheitstage (Schultage) im laufenden Schuljahr; Liste der Krankmeldungen (von, bis, Tage, Kommentar) und die letzte als Attribute
+- `sensor.schule_<kind>_hausaufgaben`: Hausaufgaben aus dem Klassenbuch: Zahl der offenen; Liste (Fach, Lehrkraft, Aufgabe, aufgegeben, fällig, Vertretung) und die für morgen als Attribute. Auch im Kalender am Fälligkeitstag.
 - `sensor.eltern_portal_manager_bavaria_letzter_abruf` (bei Übernahme aus 0.13: `sensor.schulmanager_letzter_abruf`): Diagnose, mit Fehlern und Anzahl noch ausstehender Auswertungen (`auswertung_ausstehend`) und Übersetzungen (`uebersetzung_ausstehend`)
 
 Entity-IDs richten sich nach der Sprache von Home Assistant; die Beispiele zeigen deutsche IDs.
@@ -291,7 +304,7 @@ Entity-IDs richten sich nach der Sprache von Home Assistant; die Beispiele zeige
 | `eltern_portal_schulmanager.rebuild_dashboard` | Dashboard „Schule“ neu erzeugen |
 | `eltern_portal_schulmanager.get_overview` | liefert alles als Antwort, z. B. für ein Assist-Skript „Was ist für die Schule zu tun?“ |
 
-Events für eigene Automationen: `eltern_portal_schulmanager_new_item` (mit `child`, `item_uid`, `title`, `summary`, `urgency`, `tasks`), `eltern_portal_schulmanager_task_reminder` und `eltern_portal_schulmanager_substitution` (neue Vertretungen, mit `child` und `entries`). Damit lässt sich z. B. bei einer dringenden Mitteilung das Flurlicht kurz orange blinken lassen.
+Events für eigene Automationen: `eltern_portal_schulmanager_new_item` (mit `child`, `item_uid`, `title`, `summary`, `urgency`, `tasks`), `eltern_portal_schulmanager_task_reminder`, `eltern_portal_schulmanager_substitution` (neue Vertretungen, mit `child` und `entries`) und `eltern_portal_schulmanager_new_homework` (neue Hausaufgabe im Klassenbuch, mit `child`, `uid`, `subject`, `teacher`, `text`, `given`, `due`). Damit lässt sich z. B. bei einer dringenden Mitteilung das Flurlicht kurz orange blinken lassen.
 
 ### Benachrichtigungen öffnen
 
@@ -343,7 +356,8 @@ währenddessen ausfallen.
 - **Geänderte Mitteilungen:** Ändert eine Lehrkraft eine Mitteilung im Portal, wird sie neu ausgewertet und als ungelesen angezeigt. Reine Unterschiede in Leerzeichen oder Zeilenumbrüchen zählen nicht, und sehen die meisten bekannten Mitteilungen auf einmal anders aus (z. B. nach einem Update von Portal oder Integration), werden sie still aktualisiert, statt alle wieder ungelesen zu werden.
 - **Verbindung:** Jeder Abruf nutzt je Schule eine eigene, frische Verbindung. Trennt das Portal sie („Server disconnected“), versucht die Integration es nach ein paar Sekunden noch einmal, bevor sie die zuletzt gelesenen Daten behält.
 - **Krankmeldungen** werden nur gelesen, nie abgeschickt – krankmelden wie gewohnt im Portal.
-- **Noch nicht enthalten:** „Kommunikation Eltern/Klassenleitung“ (nur Fachlehrkräfte) und das Klassenbuch.
+- **Klassenbuch:** optionaler Hausaufgabenimport mit eigenem Intervall; siehe [Hausaufgaben](#hausaufgaben-aus-dem-klassenbuch-v0180).
+- **Noch nicht enthalten:** „Kommunikation Eltern/Klassenleitung“ (nur Fachlehrkräfte).
 - Wer zusätzlich die HACS-Integration `elternportal` nutzt, sollte auf dieselbe `pyelternportal`-Version achten (hier 0.0.27).
 - Dieses Projekt steht in keiner Verbindung zum Eltern-Portal oder dessen Betreiber.
 

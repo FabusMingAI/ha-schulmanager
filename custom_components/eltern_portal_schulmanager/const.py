@@ -34,6 +34,9 @@ CONF_DIGEST_ENABLED: Final = "digest_enabled"
 CONF_DIGEST_TIME: Final = "digest_time"
 CONF_REMINDER_TIME: Final = "reminder_time"
 CONF_REMINDER_DAYS: Final = "reminder_days"
+CONF_HOMEWORK_ENABLED: Final = "homework_enabled"
+CONF_HOMEWORK_INTERVAL: Final = "homework_interval"
+DEFAULT_HOMEWORK_INTERVAL: Final = 180
 CONF_SCAN_INTERVAL: Final = "scan_interval"
 CONF_AUTO_DOWNLOAD: Final = "auto_download"
 CONF_LOOKBACK_DAYS: Final = "lookback_days"
@@ -143,6 +146,7 @@ EVENT_CATEGORIES: Final = {
     "vertretung": ("🔁", "Vertretung / Änderung"),
     "raum": ("🚪", "Raumänderung"),
     "krank": ("🤒", "Krankmeldung"),
+    "hausaufgabe": ("📚", "Hausaufgabe"),
 }
 SUBSTITUTION_KINDS: Final = ("entfall", "vertretung", "raum")
 
@@ -160,6 +164,9 @@ AMPEL_RED: Final = "rot"
 EVENT_NEW_ITEM: Final = f"{DOMAIN}_new_item"
 EVENT_TASK_REMINDER: Final = f"{DOMAIN}_task_reminder"
 EVENT_SUBSTITUTION: Final = f"{DOMAIN}_substitution"
+EVENT_NEW_HOMEWORK: Final = f"{DOMAIN}_new_homework"
+# Klassenbuch-Tage werden so lange gespeichert
+HOMEWORK_KEEP_DAYS: Final = 30
 SIGNAL_UPDATED: Final = f"{DOMAIN}_updated"
 
 # Aktionen der Companion-App-Benachrichtigungen

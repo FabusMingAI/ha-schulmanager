@@ -2,7 +2,7 @@
 
 Checked on 16 October 2026 against upstream
 [`e8e072f5590355376fccdfbaea2f13e2539485f1`](https://github.com/JonasJoKuJonas/homeassistant-WebUntis/tree/e8e072f5590355376fccdfbaea2f13e2539485f1).
-This is a source-code check, not a test with a real WebUntis account.
+This dated upstream review is a source-code check. On 28 November 2026, the maintainer additionally confirmed a successful practical WebUntis test in [issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17), which is now closed. This confirmation applies to the reported setup; account-specific fields and permissions can still differ.
 
 ## Calendar options and JSON
 
@@ -75,9 +75,9 @@ ordinary additions. See [issue #17](https://github.com/FabusMingAI/ha-schulmanag
   the start callback reads only assigned calendars. Portal status text is preferred
   over the time of a calendar fetch, and room-change text includes the old room.
 
-## Still requires a real account
+## Account-specific checks
 
-Use a parent account if possible to check permissions, teacher fallback/exclusion,
+When troubleshooting another installation, use a parent account if possible to check permissions, teacher fallback/exclusion,
 actual JSON fields, calendar filters and refresh latency. Also compare actual
 portal and WebUntis time slots and inspect moved/irregular lessons. Synthetic
 tests and green CI do not establish those account-specific behaviors.

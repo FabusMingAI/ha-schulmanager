@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.18.0 – 2026-11-28
+
+- Import class-register homework as persistent, completable tasks with source links and deduplicated calendar deadlines. Preserve long-term/overdue tasks, comments and completion across text/date corrections. Recheck older sources at an opt-in configurable interval; preserve data on invalid pages and failures. Enable it under integration options → Abruf (disabled by default, 180-minute interval). Includes the original Klassenbuch parser/sensor contribution from #54 and additional backend/browser regression tests.
+- Klassenbuch-Hausaufgaben als dauerhaft abhaktbare Aufgaben mit Quellenlinks und Kalenderfristen ohne Doubletten importieren. Langzeit-/überfällige Aufgaben, Kommentare und Erledigt-Status bei Korrekturen erhalten. Ältere Quellen in optionalem, konfigurierbarem Intervall erneut prüfen; Daten bei ungültigen Seiten und Fehlern erhalten. Einschalten unter Integrationsoptionen → Abruf (standardmäßig aus, Intervall 180 Minuten). Enthält Parser/Sensor aus #54 und zusätzliche Backend-/Browsertests.
+
+- Update release documentation and fictional screenshots. Record the maintainer-confirmed successful WebUntis practical test (#17) and the regression-verified notice-board fix already released in v0.14.5 (#30).
+- Release-Dokumentation und erfundene Screenshots aktualisieren. Erfolgreichen, vom Maintainer bestätigten WebUntis-Praxistest (#17) und die erneut getestete, bereits in v0.14.5 veröffentlichte Schwarzes-Brett-Korrektur (#30) dokumentieren.
+
 ## 0.17.0 – 2026-11-28
 
 - Derive temporary lesson cancellations from original messages and attachments, scoped by child, class, subject and period. Keep intensification separate from regular lessons, preserve the portal timetable, show source links and support removal/restoration and newer resumptions. Require lesson/date confirmation for ambiguous proposals. Add service validation and desktop/mobile regression coverage.

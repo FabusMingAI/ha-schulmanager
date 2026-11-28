@@ -137,13 +137,17 @@
               "scan_interval": "Portal abrufen alle",
               "auto_download": "Anhänge/PDFs automatisch ablegen",
               "analyze_days": "Beim ersten Import auswerten: die letzten",
-              "lookback_days": "Mitteilungen aus dem Portal lesen: die letzten"
+              "lookback_days": "Mitteilungen aus dem Portal lesen: die letzten",
+              "homework_enabled": "Hausaufgaben aus dem Klassenbuch lesen",
+              "homework_interval": "Klassenbuch abrufen alle"
             },
             "data_description": {
               "scan_interval": "Wie oft die Portale abgerufen werden.",
               "auto_download": "Hinweis: Das Eltern-Portal wertet das Herunterladen eines Elternbriefs als Empfangsbestätigung.",
               "analyze_days": "Beim ersten Import werden nur Mitteilungen dieses Zeitraums ausgewertet, der Rest kommt als gelesen ins Archiv.",
-              "lookback_days": "Wie weit zurück Mitteilungen aus dem Portal übernommen werden."
+              "lookback_days": "Wie weit zurück Mitteilungen aus dem Portal übernommen werden.",
+              "homework_enabled": "Optional, standardmäßig aus. Bereits importierte Aufgaben bleiben erhalten.",
+              "homework_interval": "Eigenes Intervall in Minuten, mindestens so lang wie das normale Portalintervall. Prüft 30 Tage zurück, 7 Tage voraus und ältere offene Aufgaben erneut."
             }
           },
           "dashboard": {
@@ -241,6 +245,9 @@
       },
       "krankmeldungen": {
         "name": "Krankmeldungen"
+      },
+      "hausaufgaben": {
+        "name": "Hausaufgaben"
       }
     },
     "todo": {

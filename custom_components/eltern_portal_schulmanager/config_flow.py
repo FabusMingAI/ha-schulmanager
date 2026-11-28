@@ -40,6 +40,9 @@ from .const import (
     CONF_PORTALS,
     CONF_REMINDER_DAYS,
     CONF_REMINDER_TIME,
+    CONF_HOMEWORK_ENABLED,
+    CONF_HOMEWORK_INTERVAL,
+    DEFAULT_HOMEWORK_INTERVAL,
     CONF_SCAN_INTERVAL,
     CONF_SCHOOL,
     CONF_SCHOOL_NAME,
@@ -400,6 +403,10 @@ class SchulmanagerOptionsFlow(OptionsFlow):
                 vol.Optional(CONF_SCAN_INTERVAL, **opt(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)): selector.NumberSelector(
                     selector.NumberSelectorConfig(min=10, max=360, step=5, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX)
                 ),
+                vol.Optional(CONF_HOMEWORK_ENABLED, **opt(CONF_HOMEWORK_ENABLED, False)): bool,
+                vol.Optional(CONF_HOMEWORK_INTERVAL, **opt(CONF_HOMEWORK_INTERVAL, DEFAULT_HOMEWORK_INTERVAL)): selector.NumberSelector(
+                    selector.NumberSelectorConfig(min=30, max=1440, step=30, unit_of_measurement="min", mode=selector.NumberSelectorMode.BOX)
+                ),
                 vol.Optional(CONF_AUTO_DOWNLOAD, **opt(CONF_AUTO_DOWNLOAD, DEFAULT_AUTO_DOWNLOAD)): bool,
                 vol.Optional(CONF_ANALYZE_DAYS, **opt(CONF_ANALYZE_DAYS, DEFAULT_ANALYZE_DAYS)): selector.NumberSelector(
                     selector.NumberSelectorConfig(min=0, max=365, unit_of_measurement="Tage", mode=selector.NumberSelectorMode.BOX)
@@ -510,7 +517,7 @@ SETTINGS_SECTIONS: list[tuple[str, list[str], bool]] = [
     ("benachrichtigungen", [CONF_NOTIFY, CONF_DIGEST_ENABLED, CONF_DIGEST_TIME, CONF_REMINDER_TIME, CONF_REMINDER_DAYS], False),
     ("termine", [CONF_APPOINTMENT_KINDS, CONF_OWN_CLASS_ONLY, CONF_TEACHER_NAMES], False),
     ("sprachansagen", [CONF_TTS_TARGETS, CONF_TTS_ENGINE, CONF_TTS_START, CONF_TTS_END], True),
-    ("abruf", [CONF_SCAN_INTERVAL, CONF_AUTO_DOWNLOAD, CONF_ANALYZE_DAYS, CONF_LOOKBACK_DAYS], True),
+    ("abruf", [CONF_SCAN_INTERVAL, CONF_HOMEWORK_ENABLED, CONF_HOMEWORK_INTERVAL, CONF_AUTO_DOWNLOAD, CONF_ANALYZE_DAYS, CONF_LOOKBACK_DAYS], True),
     ("dashboard", [CONF_DASHBOARD], True),
 ]
 

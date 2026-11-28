@@ -45,7 +45,12 @@ MAX_FILE_SIZE = 25 * 1024 * 1024
 # Seite mit den Stundenplankürzeln der Lehrkräfte (Abschnitt in den Schulinformationen)
 TEACHERS_PATH = "service/schulinformationen"
 # Bereiche, die nicht jede Schule anbietet: Netzwerkfehler dort brechen den Abruf nicht ab
-OPTIONAL_SECTIONS = frozenset({"lesson", "substitution", "sicknote"})
+OPTIONAL_SECTIONS = frozenset({"lesson", "substitution", "sicknote", "homework"})
+# Klassenbuch (Hausaufgaben): ein Tag pro Seite, ?cur_date=TT.MM.JJJJ
+KLASSENBUCH_PATH = "service/klassenbuch"
+# Recheck retained days to catch late edits; older open days are added below.
+HOMEWORK_DAYS_BACK = 30
+HOMEWORK_DAYS_AHEAD = 7
 
 PortalAuthError = BadCredentialsException
 PortalConnectionError = (
@@ -108,6 +113,9 @@ class PortalChild:
     substitutions: dict[str, Any] | None = None
     # Krankmeldungen: None = nicht gelesen (Fehler), sonst Liste {start, end, comment}
     sicknotes: list[dict[str, Any]] | None = None
+    # Klassenbuch: None = nicht gelesen (Fehler), sonst {Datum ISO: [Einträge]} der gelesenen Tage
+    homework: dict[str, list[dict[str, Any]]] | None = None
+    homework_skipped: bool = False
 
 
 @dataclass
@@ -194,6 +202,9 @@ class SchulPortal(ElternPortalAPI):
         self._subst: dict[str, Any] = {"days": [], "stand": None, "available": False}
         self._extra_messages: list[PortalItem] = []
         self._blackboard_items: list[PortalItem] = []
+        self._homework: dict[str, list[dict[str, Any]]] = {}
+        self.homework_fetch = True
+        self.homework_pending: dict[str, set[str]] = {}
         self._keep_session = False
 
     # ------------------------------------------------------------------
@@ -233,6 +244,33 @@ class SchulPortal(ElternPortalAPI):
     async def async_substitution_parse(self, html: str) -> None:
         self._subst = parse_substitutions(html, self._beautiful_soup_parser)
         self._student.substitutions = []
+
+    # ------------------------------------------------------------------
+    # Klassenbuch: Hausaufgaben der letzten Schultage (#53)
+    # ------------------------------------------------------------------
+    def homework_days(self, today: date | None = None) -> list[date]:
+        """Recheck the retained window and older open days, excluding Sundays."""
+        today = today or date.today()
+        # Recheck the entire retained window: teachers can edit older assignments.
+        days = {today - timedelta(days=back) for back in range(-HOMEWORK_DAYS_AHEAD, HOMEWORK_DAYS_BACK + 1)}
+        days.update(date.fromisoformat(d) for d in self.homework_pending.get(str(self._student.student_id), set()))
+        return sorted((d for d in days if d.isoweekday() != 7), reverse=True)
+
+    async def async_homework_online(self) -> None:
+        self._homework = {}
+        for day in self.homework_days():
+            url = parse.urljoin(self.base_url, f"{KLASSENBUCH_PATH}?cur_date={day:%d.%m.%Y}")
+            async with self._session.get(url) as resp:
+                resp.raise_for_status()
+                page = parse_klassenbuch(await resp.text(), self._beautiful_soup_parser)
+            if page["date"] != day.isoformat():
+                # z. B. Anmeldeseite statt Klassenbuch: lieber Fehler als ein leerer Tag,
+                # der gespeicherte Hausaufgaben überschreibt
+                raise ValueError(f"Klassenbuch {day:%d.%m.%Y}: unerwartete Seite")
+            self._homework[page["date"]] = page["entries"]
+
+    async def async_homework_demo(self) -> None:
+        self._homework = {}
 
     # ------------------------------------------------------------------
     # Nachrichten Eltern/Fachlehrer: eigene Auswertung mit ID + Anhängen
@@ -480,6 +518,7 @@ class SchulPortal(ElternPortalAPI):
                 self._timetable = []
                 self._blackboard_items = []
                 self._subst = {"days": [], "stand": None, "available": False}
+                self._homework = {}
                 for name in (
                     "appointment",
                     "letter",
@@ -489,7 +528,10 @@ class SchulPortal(ElternPortalAPI):
                     "lesson",
                     "substitution",
                     "sicknote",
+                    "homework",
                 ):
+                    if name == "homework" and not self.homework_fetch:
+                        continue
                     method = getattr(self, f"async_{name}_{sfx}")
                     if err := await self._section(name, method):
                         errors.append(err)
@@ -511,6 +553,9 @@ class SchulPortal(ElternPortalAPI):
                     child.timetable = list(self._timetable)
                 if "substitution" not in failed:
                     child.substitutions = dict(self._subst)
+                child.homework_skipped = not self.homework_fetch
+                if self.homework_fetch and "homework" not in failed:
+                    child.homework = dict(self._homework)
                 if "sicknote" not in failed:
                     child.sicknotes = [
                         {
@@ -1049,6 +1094,78 @@ def parse_teachers(html: str, parser: str = "html.parser") -> dict[str, str] | N
     return out
 
 
+_DUE_RE = re.compile(r"Zu Erledigen bis:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})", re.I)
+_LESSON_HEAD_RE = re.compile(r"^(?P<subject>.+?)\s+-\s+Lehrkraft:\s*(?P<teacher>.*?)\s*(?:\((?P<info>[^()]*)\))?$")
+_NO_HOMEWORK = ("keine hausaufgabe",)
+
+
+def _german_date(value: str | None) -> str | None:
+    match = re.fullmatch(r"\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*", value or "")
+    if not match:
+        return None
+    try:
+        return date(int(match[3]), int(match[2]), int(match[1])).isoformat()
+    except ValueError:
+        return None
+
+
+def parse_klassenbuch(html: str, parser: str = "html.parser") -> dict[str, Any]:
+    """Klassenbuch eines Tages: je Stunde Fach, Lehrkraft und Hausaufgabe.
+
+    Das Portal zeigt pro Stunde eine Tabelle; Kopfzeile
+    ``"Englisch - Lehrkraft: Frau X (Doppelstunde, Vertretung)"``, darunter Zeilen
+    ``Bezeichnung | Inhalt`` (z. B. ``Hausaufgabe``). Eine Hausaufgabe endet mit
+    ``"- Zu Erledigen bis: TT.MM.JJJJ"``. Liefert ``{"date": ISO|None, "entries": [...]}``
+    mit ``homework`` = None, wenn keine eingetragen ist.
+    """
+    soup = bs4.BeautifulSoup(html, parser)
+    field_ = soup.select_one("input[name=cur_date]")
+    result: dict[str, Any] = {
+        "date": _german_date(field_.get("value") if field_ else None),
+        "entries": [],
+    }
+    for table in soup.select("table"):
+        heads = [th.get_text(" ", strip=True) for th in table.select("thead th")]
+        head = next((h for h in reversed(heads) if h), "")
+        rows = [r.find_all("td", recursive=False) for r in table.select("tbody tr")]
+        rows = [r for r in rows if len(r) >= 2]
+        if not head or not rows:
+            continue
+        match = _LESSON_HEAD_RE.match(head)
+        info = [x.strip() for x in (match["info"] or "").split(",") if x.strip()] if match else []
+        entry: dict[str, Any] = {
+            "subject": match["subject"].strip() if match else head,
+            "teacher": (match["teacher"] or None) if match else None,
+            "info": info,
+            "substitute": any(x.lower() == "vertretung" for x in info),
+            "homework": None,
+            "due": None,
+            "details": {},
+        }
+        for row in rows:
+            label_cell, value_cell = row[:2]
+            label = label_cell.get_text(" ", strip=True)
+            due = None
+            for tag in value_cell.find_all("i"):
+                if found := _DUE_RE.search(tag.get_text(" ", strip=True)):
+                    due = found
+                    tag.decompose()
+            lines = [ln.strip() for ln in value_cell.get_text("\n").splitlines()]
+            while lines and lines[-1] in ("", "-"):
+                lines.pop()
+            text = "\n".join(ln for ln in lines if ln) or None
+            if text and text.lower().rstrip(".").startswith(_NO_HOMEWORK):
+                text = None
+            if label.lower().startswith("hausaufgabe"):
+                entry["homework"] = text
+                if due:
+                    entry["due"] = _german_date(f"{due[1]}.{due[2]}.{due[3]}")
+            elif text:
+                entry["details"][label] = text
+        result["entries"].append(entry)
+    return result
+
+
 async def async_validate(
     session: aiohttp.ClientSession, school: str, username: str, password: str
 ) -> str:
@@ -1071,6 +1188,7 @@ __all__ = [
     "clean_appointment_title",
     "has_html_tag",
     "portal_appointment",
+    "parse_klassenbuch",
     "parse_substitutions",
     "parse_teachers",
     "parse_timetable",

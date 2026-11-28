@@ -10,7 +10,7 @@ import hashlib
 import json
 import os
 import re
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urljoin
 from typing import Any
 
 import aiohttp
@@ -77,6 +77,9 @@ from .const import (
     CONF_PORTALS,
     CONF_REMINDER_DAYS,
     CONF_REMINDER_TIME,
+    CONF_HOMEWORK_ENABLED,
+    CONF_HOMEWORK_INTERVAL,
+    DEFAULT_HOMEWORK_INTERVAL,
     CONF_SCAN_INTERVAL,
     CONF_SCHOOL,
     CONF_SUMMARY_LANGUAGES,
@@ -101,8 +104,10 @@ from .const import (
     DEFAULT_TTS_START,
     DOMAIN,
     EVENT_CATEGORIES,
+    EVENT_NEW_HOMEWORK,
     EVENT_NEW_ITEM,
     EVENT_SUBSTITUTION,
+    HOMEWORK_KEEP_DAYS,
     EVENT_TASK_REMINDER,
     FETCH_ATTEMPTS,
     FETCH_RETRY_DELAY,
@@ -311,6 +316,9 @@ class SchulManager:
             "subs_seen": stored.get("subs_seen", {}),
             "substitution_notifications": stored.get("substitution_notifications", {}),
             "sicknotes": stored.get("sicknotes", {}),
+            # Klassenbuch: {child: {"days": {ISO: [Einträge]}, "updated": iso}}
+            "homework": stored.get("homework", {}),
+            "homework_seen": stored.get("homework_seen", {}),
             "archived": stored.get("archived", {}),
             # Stundenplankürzel je Schule: {school: {"updated": iso, "list": {kürzel: name}}}
             "teachers": stored.get("teachers", {}),
@@ -496,6 +504,9 @@ class SchulManager:
                     int(self.opt(CONF_LOOKBACK_DAYS, DEFAULT_LOOKBACK_DAYS)),
                     full_archive=school not in self.data.get("archive_fetched", []),
                 )
+                api.homework_pending = {str(c["student_id"]): {h["given"] for h in self.child_homework(key)}
+                                        for key, c in self.children.items() if c.get("school") == school and c.get("student_id") is not None}
+                api.homework_fetch = self._homework_due(school)
                 try:
                     return await api.async_fetch(
                         self._need_download, teachers=self._teachers_due(school)
@@ -603,6 +614,7 @@ class SchulManager:
         )
         new_count = 0
         fresh_subs: dict[str, list[tuple[str, dict[str, Any]]]] = {}
+        fresh_homework: list[tuple[str, dict[str, Any]]] = []
         known = [
             (p, self.items[p.uid])
             for c in result.children
@@ -632,7 +644,10 @@ class SchulManager:
                 "lesson": bool(pchild.timetable),
                 "substitution": pchild.substitutions is not None and bool(pchild.substitutions.get("available")),
                 "sicknote": pchild.sicknotes is not None and (bool(pchild.sicknotes) or not self.data["sicknotes"].get(key)),
+                "homework": pchild.homework is not None,
             }
+            if pchild.homework_skipped:
+                current.pop("homework")
             for section, available in current.items():
                 if previous.get(section) is False and available:
                     LOGGER.info("%s: %s available again", result.school, section)
@@ -681,6 +696,8 @@ class SchulManager:
                 self.data["sicknotes"][key] = sorted(
                     pchild.sicknotes, key=lambda n: (n["start"], n["end"])
                 )
+            if pchild.homework is not None:
+                fresh_homework += [(key, h) for h in self._merge_homework(key, pchild.homework)]
             if pchild.substitutions is not None and (
                 pchild.substitutions.get("available")
                 or key not in self.data["substitutions"]
@@ -778,6 +795,8 @@ class SchulManager:
                 self._sync_portal_tasks(stored, today)
         for key, fresh in fresh_subs.items():
             await self._notify_substitutions(key, fresh)
+        for key, homework in fresh_homework:
+            self.hass.bus.async_fire(EVENT_NEW_HOMEWORK, {"child": key, **homework})
         if first_import:
             self.data["initialized"].append(result.school)
             if new_count:
@@ -2192,6 +2211,82 @@ class SchulManager:
         }
         return subjects.pop() if len(subjects) == 1 else None
 
+    # ------------------------------------------------------------------
+    # Klassenbuch: Hausaufgaben (#53)
+    # ------------------------------------------------------------------
+    def _homework_due(self, school: str) -> bool:
+        if not self.opt(CONF_HOMEWORK_ENABLED, False):
+            return False
+        interval = max(30, int(self.opt(CONF_HOMEWORK_INTERVAL, DEFAULT_HOMEWORK_INTERVAL)))
+        stamps = [self.data["homework"].get(k, {}).get("updated") for k, c in self.children.items() if c.get("school") == school]
+        return not stamps or any(not stamp or dt_util.now() - datetime.fromisoformat(stamp) >= timedelta(minutes=interval) for stamp in stamps)
+
+    @staticmethod
+    def _homework_uid(child: str, day: str, e: dict[str, Any]) -> str:
+        # Text and due date may change; identity belongs to the lesson occurrence.
+        raw = "|".join([child, day, e.get("subject") or "", str(e.get("occurrence", 0))])
+        return hashlib.sha1(raw.encode()).hexdigest()[:12]
+
+    def _merge_homework(self, key: str, days: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+        """Sync source-backed tasks without changing user status or comments."""
+        today = dt_util.now().date()
+        self.data.setdefault("tasks", {})
+        known = key in self.data["homework"]
+        plan = self.data["homework"].setdefault(key, {"days": {}})
+        plan["days"].update(days)
+        fresh = []
+        active = set()
+        for day, entries in plan["days"].items():
+            counts = {}
+            for entry in entries:
+                group = entry.get("subject")
+                occurrence = counts.get(group, 0)
+                counts[group] = occurrence + 1
+                if not entry.get("homework"):
+                    continue
+                entry = {**entry, "occurrence": occurrence}
+                uid = self._homework_uid(key, day, entry)
+                tid = "hausaufgabe-" + uid
+                active.add(tid)
+                given = date.fromisoformat(day)
+                last = date.fromisoformat(entry["due"]) if entry.get("due") else given + timedelta(days=1)
+                while not entry.get("due") and (last.isoweekday() > 5 or in_holidays(last)):
+                    last += timedelta(days=1)
+                # Do not flood a first import with historical overdue homework.
+                if tid not in self.tasks and last < today:
+                    continue
+                is_new = tid not in self.tasks
+                subject = entry.get("subject")
+                text = entry["homework"]
+                title = f"{subject}: {text.splitlines()[0]}" if subject else text.splitlines()[0]
+                previous_due = self.tasks.get(tid, {}).get("due")
+                task = self._ensure_task(tid, None, title=title, type_="aufgabe", due=entry.get("due"), source="klassenbuch", details=text)
+                if previous_due != entry.get("due"):
+                    task["reminded"] = []
+                task.update(child=key, given=day, subject=subject, teacher=entry.get("teacher"), homework_text=text,
+                            substitute=bool(entry.get("substitute")), source_removed=False, source_url=urljoin(self.children.get(key, {}).get("portal_url") or "",
+                                "service/klassenbuch?cur_date=" + given.strftime("%d.%m.%Y")))
+                if is_new and known:
+                    fresh.append({"uid":uid,"subject":subject,"teacher":task["teacher"],"text":text,"given":day,"due":task["due"]})
+        # A withdrawal is visible, never interpreted as the parent's completion.
+        for task in self.child_tasks(key, include_done=True):
+            if task.get("source") == "klassenbuch" and task.get("given") in days and task["id"] not in active:
+                task.update(source_removed=True, details="Im Klassenbuch nicht mehr eingetragen.\n" + task.get("homework_text", ""))
+        oldest = (today - timedelta(days=HOMEWORK_KEEP_DAYS)).isoformat()
+        open_days = {h["given"] for h in self.child_homework(key)}
+        plan["days"] = {d:e for d,e in sorted(plan["days"].items()) if d >= oldest or d in open_days}
+        plan["updated"] = dt_util.now().isoformat()
+        return fresh
+
+    def child_homework(self, child: str, include_done: bool = False) -> list[dict[str, Any]]:
+        """Homework stays open until the user completes it, including overdue tasks."""
+        today = dt_util.now().date().isoformat()
+        return [{"uid":t["id"].removeprefix("hausaufgabe-"), "task_id":t["id"], "given":t["given"],
+                 "due":t.get("due"), "subject":t.get("subject"), "teacher":t.get("teacher"),
+                 "text":t["homework_text"], "substitute":t.get("substitute", False),
+                 "overdue":bool(t.get("due") and t["due"] < today)}
+                for t in self.child_tasks(child, include_done) if t.get("source") == "klassenbuch"]
+
     def child_sicknotes(self, child: str, school_year_only: bool = False) -> list[dict[str, Any]]:
         """Krankmeldungen eines Kindes, neueste zuerst, mit Zahl der Schultage."""
         today = dt_util.now().date()
@@ -2648,6 +2743,8 @@ class SchulManager:
             self.data.get("webuntis", {}).pop(k, None)
             self.data["subs_seen"].pop(k, None)
             self.data["sicknotes"].pop(k, None)
+            self.data.get("homework", {}).pop(k, None)
+            self.data.get("homework_seen", {}).pop(k, None)
             self.data.get("schedule_choices", {}).pop(k, None)
             self.data.get("lesson_change_overrides", {}).pop(k, None)
             self.data.get("schedule_options", {}).pop(k, None)

@@ -31,6 +31,7 @@ SHOTS = [
     ("stundenplan-woche.png", "stundenplan", 700, "week"),
     ("stundenplan-relevanz.png", "stundenplan", 540, "relevance"),
     ("stundenplan-unterrichtsausfall.png", "stundenplan", 540, "lessonchanges"),
+    ("hausaufgaben.png", "agenda", 540, "homework"),
     ("agenda.png", "agenda", 450, "list"),
     ("termine.png", "termine", 400, "expand"),
     ("task-dialog.png", "task", 390, "dialog"),
@@ -86,7 +87,7 @@ def main() -> None:
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.clock.set_fixed_time(datetime(2026, 10, 5, 6, 15, tzinfo=timezone.utc))
-            page.goto(f"{(HERE / 'demo.html').as_uri()}?card={card}&w={width}&theme={args.theme}{'&pending=1' if action == 'relevance' else '&lessonchanges=1' if action == 'lessonchanges' else ''}")
+            page.goto(f"{(HERE / 'demo.html').as_uri()}?card={card}&w={width}&theme={args.theme}{'&pending=1' if action == 'relevance' else '&lessonchanges=1' if action == 'lessonchanges' else '&homework=1' if action == 'homework' else ''}")
             if css:
                 page.add_style_tag(content=css)
             if action == "dialog":  # Dialog füllt das Fenster wie am Handy
@@ -108,6 +109,9 @@ def main() -> None:
                 card_el.locator("[data-week]").click()
                 card_el.locator('[data-date="2026-10-07"][data-lesson="3"]').click()
                 card_el.locator(".lesson-selected").wait_for()
+            elif action == "homework":
+                card_el.locator('[data-ag-filter="tasks"]').click()
+                assert card_el.locator(".ag-entry").count() == 3
             elif action == "list":
                 card_el.locator('[data-ag-filter="all"]').click()
             elif action == "lessonchanges":

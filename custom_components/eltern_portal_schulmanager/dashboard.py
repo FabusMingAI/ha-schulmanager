@@ -76,17 +76,9 @@ def _footer() -> dict[str, Any]:
 
 def _agenda(child: str | None = None) -> dict[str, Any]:
     """Gemeinsame Liste mit Aufgaben, Terminen, Mitteilungen und Schnellzugriffen."""
-    card: dict[str, Any] = {"type": f"custom:{CARD_PREFIX}-agenda", "grid_options": {"columns": 12}}
+    card: dict[str, Any] = {"type": f"custom:{CARD_PREFIX}-agenda", "grid_options": {"columns": 24}}
     if child:
         card["child"] = child
-    return card
-
-
-def _stundenplan(child: str, view: str | None = "week") -> dict[str, Any]:
-    """Stundenplan-Karte; startet überall in der Wochenansicht (seit 0.7.3)."""
-    card: dict[str, Any] = {"type": f"custom:{CARD_PREFIX}-stundenplan", "child": child, "grid_options": {"columns": 12}}
-    if view:
-        card["view"] = view
     return card
 
 
@@ -109,21 +101,10 @@ def build_config(hass: HomeAssistant, manager: SchulManager, mode: str) -> dict[
     children = manager.children
 
     def sections(child_key: str | None = None) -> list[dict[str, Any]]:
-        side: list[dict[str, Any]] = []
-        for key, child in children.items():
-            if child_key and key != child_key:
-                continue
-            side.extend([
-                {"type": "heading", "heading": f"Stundenplan {child['name']}", "icon": "mdi:timetable"},
-                _stundenplan(key),
-            ])
-            if child_key and (btn := _portal_button(child)):
-                side.append(btn)
-        return [
-            {"type": "grid", "cards": [_agenda(child_key)]},
-            {"type": "grid", "cards": side},
-            _footer(),
-        ]
+        content = {"type": "grid", "column_span": 2, "cards": [_agenda(child_key)]}
+        if child_key and (btn := _portal_button(children[child_key])):
+            content["cards"].append(btn)
+        return [content, _footer()]
 
     views: list[dict[str, Any]] = [{
         "title": "Übersicht",

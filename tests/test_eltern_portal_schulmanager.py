@@ -665,19 +665,17 @@ async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_d
     assert "custom:eltern-portal-schulmanager-agenda" in overview
     assert "custom:eltern-portal-schulmanager-termine" not in overview
     assert "custom:eltern-portal-schulmanager-card" not in overview
-    # rechte Spalte: Stundenplan je Kind statt der Schulmanager-Karte (seit 0.7.1)
-    right = cfg["views"][0]["sections"][1]["cards"]
-    plans = [c["child"] for c in right if c["type"] == "custom:eltern-portal-schulmanager-stundenplan"]
-    assert plans == list(m.children), right
-    assert all(c.get("view") == "week" for c in right if c["type"] == "custom:eltern-portal-schulmanager-stundenplan")
-    assert all(c["type"] != "entities" for c in right)
+    # Timetables are now rendered inside the unified card's first tab.
+    assert cfg["views"][0]["sections"][0]["column_span"] == 2
+    assert cfg["views"][0]["sections"][0]["cards"] == [{
+        "type": "custom:eltern-portal-schulmanager-agenda", "grid_options": {"columns": 24}
+    }]
+    assert "custom:eltern-portal-schulmanager-stundenplan" not in overview
     assert "sensor.schule_erika_status" not in overview
     assert cfg["views"][1]["sections"][0]["cards"][0] == {
-        "type": "custom:eltern-portal-schulmanager-agenda", "child": "erika", "grid_options": {"columns": 12}
+        "type": "custom:eltern-portal-schulmanager-agenda", "child": "erika", "grid_options": {"columns": 24}
     }
-    child_view = json.dumps(cfg["views"][1])
-    assert "custom:eltern-portal-schulmanager-stundenplan" in child_view and '"child": "erika"' in child_view
-    assert '"view": "week"' in child_view
+    assert len(cfg["views"][1]["sections"]) == 2
     assert all("header" not in view for view in cfg["views"])
     assert all(view["sections"][-1]["cards"][0]["type"] == "custom:eltern-portal-schulmanager-header" for view in cfg["views"])
 

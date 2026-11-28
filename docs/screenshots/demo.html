@@ -234,13 +234,8 @@
       return el;
     };
     if (card === "dashboard") {
-      wrap.style.cssText = "display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start";
-      make("agenda", {});
-      const plans=document.createElement('div');plans.style.cssText='display:grid;gap:16px;min-width:0';wrap.appendChild(plans);
-      for(const child of [anna,max]){
-        const section=document.createElement('section');const heading=document.createElement('h2');heading.style.cssText='font-size:17px;margin:0 0 10px';heading.textContent='Stundenplan '+child.name;section.appendChild(heading);plans.appendChild(section);
-        make('stundenplan',{child:child.key,view:'week'},section);
-      }
+      wrap.style.cssText = "display:grid;gap:16px;align-items:start";
+      const agenda=make("agenda", {});agenda._agendaFilter='timetable';
       const footer = make("header", {});
       footer.style.gridColumn = "1 / -1";
     } else {

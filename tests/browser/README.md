@@ -26,3 +26,7 @@ keyboard-accessible shortcuts, message read/done states and dialogs, deadline
 deduplication, task complete/reopen, event archive/restore, later entries, calendar
 links, cached-data behavior on connection failure, HTML escaping and overflow.
 Notification checks run against both the legacy task card and the new agenda.
+
+Timetable-tab checks verify first position, keyboard switching, family/child scope,
+retained day/week selection and live changes, one data subscription, shortcuts
+returning to the list, and no horizontal overflow at all three widths.

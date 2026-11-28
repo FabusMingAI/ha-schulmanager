@@ -9,25 +9,10 @@ views:
     max_columns: 2
     sections:
       - type: grid
+        column_span: 2
         cards:
           - type: custom:eltern-portal-schulmanager-agenda
-            grid_options: {columns: 12}
-      - type: grid
-        cards:
-          - type: heading
-            heading: Stundenplan Anna
-            icon: mdi:timetable
-          - type: custom:eltern-portal-schulmanager-stundenplan
-            child: anna
-            view: week
-            grid_options: {columns: 12}
-          - type: heading
-            heading: Stundenplan Max
-            icon: mdi:timetable
-          - type: custom:eltern-portal-schulmanager-stundenplan
-            child: max
-            view: week
-            grid_options: {columns: 12}
+            grid_options: {columns: 24}
       - type: grid
         column_span: 2
         cards:

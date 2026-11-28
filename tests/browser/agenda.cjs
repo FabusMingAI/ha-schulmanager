@@ -23,10 +23,11 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
   }};
   window.card=document.createElement('eltern-portal-schulmanager-agenda');card.setConfig({});document.body.append(card);card.hass=hass;
  });
- const card=page.locator('eltern-portal-schulmanager-agenda');const view=card.getByRole('combobox',{name:'Ansicht',exact:true});await card.locator('.ag-entry').first().waitFor();
+ const card=page.locator('eltern-portal-schulmanager-agenda');const view=card.getByRole('combobox',{name:'Ansicht',exact:true});await card.locator('[data-ag-filter="timetable"][aria-pressed="true"]').waitFor();
  assert.equal(await card.locator('[data-ag-filter]').first().innerText(),'Stundenplan');
  await card.getByRole('button',{name:'Stundenplan',exact:true}).focus();await page.keyboard.press('Enter');
  const plans=card.locator('eltern-portal-schulmanager-agenda-plan');await plans.nth(1).locator('.wk').waitFor();assert.equal(await plans.count(),2);assert.equal(await card.locator('.ag-entry').count(),0);assert.equal(await view.isVisible(),false);
+ assert.equal(await card.getByRole('button',{name:'Stundenplan',exact:true}).getAttribute('aria-pressed'),'true');
  assert.equal(await page.evaluate(()=>subscriptions),1);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await plans.first().getByRole('button',{name:'Woche vor',exact:true}).click();await plans.first().locator('[data-date="2026-12-07"][data-lesson="1"]').click();await plans.first().locator('.les').first().waitFor();
@@ -57,5 +58,11 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await page.evaluate(async()=>{offline=true;await card._load();});assert.match(await card.getByRole('alert').innerText(),/offline/);assert.equal(await card.locator('[data-item]').count(),2);
  await page.evaluate(async()=>{offline=false;clearTimeout(card._retry);await card._load();});assert.equal(await card.getByRole('alert').count(),0);
  await page.evaluate(()=>{card._data.children[0].items[0].title='<img src=x onerror=alert(1)>';card._render();});assert.equal(await card.locator('img').count(),0);assert.match(await card.locator('ha-card').innerText(),/<img src=x/);
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await page.close();console.log(`PASS unified agenda ${width}px: child scope, shortcuts, filters, dedup, read/done, task complete/reopen, archive/restore, dialogs, calendar, outage, escaping, timetable tab/state/subscription and overflow`);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);
+ for(const config of [{},{child:'max'}]){
+  await page.evaluate(config=>{const hass=card._hass;card.remove();window.card=document.createElement('eltern-portal-schulmanager-agenda');card.setConfig(config);document.body.append(card);card.hass=hass;},config);
+  await plans.first().locator('.wk').waitFor();assert.equal(await plans.count(),config.child?1:2);assert.equal(await card.locator('[data-ag-filter="timetable"]').getAttribute('aria-pressed'),'true');
+  await card.locator('[data-ag-filter="all"]').click();await page.evaluate(()=>card._load());assert.equal(await card.locator('[data-ag-filter="all"]').getAttribute('aria-pressed'),'true');
+ }
+ assert.deepEqual(errors,[]);await page.close();console.log(`PASS unified agenda ${width}px: child scope, shortcuts, filters, dedup, read/done, task complete/reopen, archive/restore, dialogs, calendar, outage, escaping, default timetable/reopen/refresh/tab/state/subscription and overflow`);
 }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

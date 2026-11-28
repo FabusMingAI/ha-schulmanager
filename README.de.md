@@ -11,7 +11,7 @@
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Dokumentation und Screenshots sind auf **v0.16.1 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Dokumentation und Screenshots sind auf **v0.16.2 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria ist ein privates Hobbyprojekt und steht in keiner Verbindung zum Anbieter des Eltern-Portals. Die Integration liest die Webseiten des Portals aus, weil es keine offizielle Schnittstelle gibt; Änderungen am Portal können einzelne Funktionen jederzeit stören. Nutzung auf eigene Verantwortung, ohne Gewähr. Fehler und Wünsche gerne als [Issue](https://github.com/FabusMingAI/ha-schulmanager/issues) – Antworten kommen, wenn Zeit ist.
@@ -72,7 +72,7 @@ Am Ende jeder erzeugten Dashboard-Ansicht stehen der aktuelle Datenstand, die Ak
 Das Dashboard „Schule“ zeigt Aufgaben, Termine und Mitteilungen in einer kompakten Liste. **Stundenplan** steht als erster Reiter vor **Alle / Aufgaben / Termine / Mitteilungen** und schaltet direkt zu den Plänen um. Die Übersicht enthält alle Kinder; im Kinder-Reiter bleibt die Liste auf dieses Kind beschränkt. Große Begrüßungen und zusätzliche Beschreibungstexte entfallen.
 
 - Die kleine Zählerzeile ist klickbar: **offene Aufgaben**, **Termine** (nächste 14 Tage) und **ungelesene Mitteilungen** öffnen den jeweiligen Filter.
-- **Stundenplan** zeigt in der Familienübersicht die Pläne aller Kinder, im Kinder-Reiter nur den zugehörigen Plan. Die Filter bleiben zum Zurückwechseln sichtbar. Gewählte Woche und Tagesansicht bleiben beim Umschalten und bei Datenaktualisierungen erhalten. **Alle** bleibt die Startansicht.
+- **Stundenplan** zeigt in der Familienübersicht die Pläne aller Kinder, im Kinder-Reiter nur den zugehörigen Plan. Die Filter bleiben zum Zurückwechseln sichtbar. Gewählte Woche und Tagesansicht bleiben beim Umschalten und bei Datenaktualisierungen erhalten. **Stundenplan** ist bei jedem Öffnen bzw. Neuladen die Startansicht. Ein während der Nutzung gewählter Listenfilter bleibt bei Datenaktualisierungen erhalten.
 - Filter **Alle / Aufgaben / Termine / Mitteilungen** und die Ansichten **Aktuell / Ungelesene Mitteilungen / Erledigt / Ausgeblendete Termine** wählen den Inhalt. Überfällige Aufgaben und Aufgaben ohne Frist bleiben sichtbar; **Spätere Einträge** erweitert den Zeitraum über zwei Wochen hinaus. Mitteilungen bleiben bis zum Erledigen in der aktuellen Liste, auch wenn ihr Empfangsdatum zurückliegt.
 - Aufgabenfristen erscheinen einmal als Aufgabe; ihre Kalenderkopie wird nicht als zweite Zeile angezeigt. Das Statussymbol erledigt eine Aufgabe oder öffnet sie wieder. Ein Klick auf den Text öffnet den bestehenden Detaildialog mit Kommentar, Frist, Quelle und PDF.
 - Mitteilungen öffnen Text, Anhänge und Aufgaben und werden dabei als gelesen markiert. Im Dialog lassen sich Status und Lesestatus ändern. Erledigte Mitteilungen und Aufgaben bleiben unter **Erledigt** erreichbar.
@@ -150,7 +150,7 @@ Das Quellcode-Archiv des [neuesten Releases](https://github.com/FabusMingAI/ha-s
 
 ## Releases und Updates
 
-**v0.16.1** ergänzt den ersten Reiter **Stundenplan** mit direktem Wechsel zwischen Plänen und gemeinsamer Liste. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.16.2** öffnet die gemeinsame Übersicht standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Seit v0.14.8 enthält die Integration die technische Bronze-/Silber-Selbsteinschätzung mit Verbindungsprüfung bei der Einrichtung, erneuter Anmeldung, Zugangsdatenänderung, Verfügbarkeitsanzeige, erneut zustellbaren Erinnerungen, datensparsamer Diagnose und verbindlicher Testabdeckung. Die Integration hat weiterhin die Einstufung Custom.
 

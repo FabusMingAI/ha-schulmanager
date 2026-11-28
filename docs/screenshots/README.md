@@ -51,3 +51,7 @@ filter. Use `demo.html?card=agenda&w=450&theme=dark` to inspect it directly.
 The v0.16.1 dashboard image selects the first **Stundenplan** tab in the real
 combined agenda and shows both embedded timetables. The standalone agenda image
 keeps **Alle** selected, demonstrating the list and the same switch controls.
+
+Since v0.16.2 the combined agenda defaults to **Stundenplan** without a demo
+override. The agenda list screenshot deliberately clicks **Alle**; live updates
+retain that user selection, while a new card starts with the timetable again.

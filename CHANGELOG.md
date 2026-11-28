@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.16.2 – 2026-11-28
+
+- Open the combined agenda on **Stundenplan** by default for both family and child views. Reopening/reloading starts with the timetable; normal data updates preserve a deliberately selected list filter.
+- Die gemeinsame Übersicht für Familien und einzelne Kinder standardmäßig mit **Stundenplan** öffnen. Erneutes Öffnen/Neuladen startet im Stundenplan; normale Datenaktualisierungen behalten einen bewusst gewählten Listenfilter bei.
+
 ## 0.16.1 – 2026-11-28
 
 - Add **Stundenplan** as the first tab in the combined agenda. Switch between family/child timetables and the list without losing week/day selection. Reuse the agenda’s live subscription; compact counters return directly to their list filter. Generated dashboards use the full-width card without duplicate timetable sections.

@@ -30,3 +30,6 @@ Notification checks run against both the legacy task card and the new agenda.
 Timetable-tab checks verify first position, keyboard switching, family/child scope,
 retained day/week selection and live changes, one data subscription, shortcuts
 returning to the list, and no horizontal overflow at all three widths.
+
+Default-tab regression checks reopen family/child cards and expect **Stundenplan**,
+while data refreshes preserve a selected **Alle** filter.

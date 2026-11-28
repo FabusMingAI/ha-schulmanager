@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation and screenshots checked against **v0.16.2 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation and screenshots checked against **v0.17.0 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -43,7 +43,9 @@ Progress includes pending checks, failures and messages with attachments lacking
 
 Automation actions are `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` with `child`, `event_id`, `action` (`hide`, `restore`, `confirm`), and `timetable_options` with `child`, `messages`, `holidays`.
 
-## Temporary lesson cancellations from messages (development)
+## Temporary lesson cancellations from messages (v0.17.0)
+
+<img src="docs/images/stundenplan-unterrichtsausfall.png" width="540" alt="Befristeter Unterrichtsausfall mit Zeitraum-Bestätigung">
 
 Original message and attachment text can now mark matching timetable lessons as cancelled for a limited period. For example, “Latin intensification in class 9d is paused until the Christmas holidays” cancels intensification only, through the day before the bundled holidays. Ordinary Latin and the original portal timetable remain unchanged. The day details show the source; **Unterrichtsänderung entfernen** and **Einträge verwalten → Wiederherstellen** allow corrections per child. A newer explicit resumption ends the cancellation.
 
@@ -162,7 +164,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 ## Releases and updates
 
-**v0.16.2** opens the combined overview on the **Stundenplan** tab by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.17.0** opens the combined overview on the **Stundenplan** tab by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 

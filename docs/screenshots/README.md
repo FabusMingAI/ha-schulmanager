@@ -55,3 +55,5 @@ keeps **Alle** selected, demonstrating the list and the same switch controls.
 Since v0.16.2 the combined agenda defaults to **Stundenplan** without a demo
 override. The agenda list screenshot deliberately clicks **Alle**; live updates
 retain that user selection, while a new card starts with the timetable again.
+
+The v0.17.0 lesson-change image uses `demo.html?card=stundenplan&lessonchanges=1`. It shows fictional class 9d with cancelled Latin intensification, regular Latin and an uncertain mathematics period requiring confirmation. These illustrative overlays are fixed demo data; backend extraction and confirmation are covered by the integration and browser tests.

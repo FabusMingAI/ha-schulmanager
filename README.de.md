@@ -11,7 +11,7 @@
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Dokumentation und Screenshots sind auf **v0.16.2 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Dokumentation und Screenshots sind auf **v0.17.0 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria ist ein privates Hobbyprojekt und steht in keiner Verbindung zum Anbieter des Eltern-Portals. Die Integration liest die Webseiten des Portals aus, weil es keine offizielle Schnittstelle gibt; Änderungen am Portal können einzelne Funktionen jederzeit stören. Nutzung auf eigene Verantwortung, ohne Gewähr. Fehler und Wünsche gerne als [Issue](https://github.com/FabusMingAI/ha-schulmanager/issues) – Antworten kommen, wenn Zeit ist.
@@ -41,7 +41,9 @@ Der Fortschritt zeigt ausstehende Prüfungen, Fehler und Mitteilungen mit Anhän
 
 Aktionen für Automationen sind `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` mit `child`, `event_id`, `action` (`hide`, `restore`, `confirm`) und `timetable_options` mit `child`, `messages`, `holidays`.
 
-## Befristeter Unterrichtsausfall aus Mitteilungen (Entwicklungsstand)
+## Befristeter Unterrichtsausfall aus Mitteilungen (v0.17.0)
+
+<img src="docs/images/stundenplan-unterrichtsausfall.png" width="540" alt="Befristeter Unterrichtsausfall mit Zeitraum-Bestätigung">
 
 Originaltexte von Mitteilungen und Anhängen können passende Stunden befristet als entfallen markieren. Beispiel: „Die Lateinintensivierung in der 9d wird bis zu den Weihnachtsferien pausiert“ betrifft nur die Intensivierung, bis zum Tag vor den hinterlegten Ferien. Reguläres Latein und der ursprüngliche Portal-Stundenplan bleiben erhalten. Die Tagesdetails zeigen die Quelle; **Unterrichtsänderung entfernen** und **Einträge verwalten → Wiederherstellen** erlauben Korrekturen je Kind. Eine neuere ausdrückliche Wiederaufnahme beendet den Ausfall.
 
@@ -158,7 +160,7 @@ Das Quellcode-Archiv des [neuesten Releases](https://github.com/FabusMingAI/ha-s
 
 ## Releases und Updates
 
-**v0.16.2** öffnet die gemeinsame Übersicht standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.17.0** öffnet die gemeinsame Übersicht standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Seit v0.14.8 enthält die Integration die technische Bronze-/Silber-Selbsteinschätzung mit Verbindungsprüfung bei der Einrichtung, erneuter Anmeldung, Zugangsdatenänderung, Verfügbarkeitsanzeige, erneut zustellbaren Erinnerungen, datensparsamer Diagnose und verbindlicher Testabdeckung. Die Integration hat weiterhin die Einstufung Custom.
 

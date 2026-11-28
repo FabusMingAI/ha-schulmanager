@@ -124,7 +124,7 @@ def _task_light(m, t: dict[str, Any]) -> dict[str, Any]:
         "item_uid": t.get("item_uid"),
         "item_title": item.get("title") if item else None,
         "has_files": bool(item and item.get("files")),
-        "published": (p := m.published(t)) and p.isoformat(),
+        "published": t.get("given") or ((p := m.published(t)) and p.isoformat()),
     }
 
 
@@ -297,6 +297,7 @@ def ws_task(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
         reference=task.get("reference"),
         comment_at=task.get("comment_at"),
         created=task.get("created"),
+        source_url=task.get("source_url"),
         child=task.get("child"),
         child_name=m.children.get(task.get("child") or "", {}).get("name"),
     )

@@ -48,12 +48,8 @@ TEACHERS_PATH = "service/schulinformationen"
 OPTIONAL_SECTIONS = frozenset({"lesson", "substitution", "sicknote", "homework"})
 # Klassenbuch (Hausaufgaben): ein Tag pro Seite, ?cur_date=TT.MM.JJJJ
 KLASSENBUCH_PATH = "service/klassenbuch"
-# So viele Tage zurück werden gelesen; Tage vor gestern nur einmal (#53).
-# Beim ersten Abruf eines Kindes (noch nichts gespeichert) ein ganzer Monat.
-HOMEWORK_DAYS_BACK = 7
-HOMEWORK_FIRST_DAYS_BACK = 30
-# Lehrkräfte tragen Hausaufgaben teils schon für die nächsten Stunden ein: die
-# kommende Woche bei jedem Abruf vollständig neu lesen.
+# Recheck retained days to catch late edits; older open days are added below.
+HOMEWORK_DAYS_BACK = 30
 HOMEWORK_DAYS_AHEAD = 7
 
 PortalAuthError = BadCredentialsException
@@ -119,6 +115,7 @@ class PortalChild:
     sicknotes: list[dict[str, Any]] | None = None
     # Klassenbuch: None = nicht gelesen (Fehler), sonst {Datum ISO: [Einträge]} der gelesenen Tage
     homework: dict[str, list[dict[str, Any]]] | None = None
+    homework_skipped: bool = False
 
 
 @dataclass
@@ -206,9 +203,8 @@ class SchulPortal(ElternPortalAPI):
         self._extra_messages: list[PortalItem] = []
         self._blackboard_items: list[PortalItem] = []
         self._homework: dict[str, list[dict[str, Any]]] = {}
-        # Bereits gespeicherte Klassenbuch-Tage je Schüler-ID (vom Manager gesetzt);
-        # Tage vor gestern daraus werden nicht erneut gelesen.
-        self.homework_known: dict[str, set[str]] = {}
+        self.homework_fetch = True
+        self.homework_pending: dict[str, set[str]] = {}
         self._keep_session = False
 
     # ------------------------------------------------------------------
@@ -253,22 +249,12 @@ class SchulPortal(ElternPortalAPI):
     # Klassenbuch: Hausaufgaben der letzten Schultage (#53)
     # ------------------------------------------------------------------
     def homework_days(self, today: date | None = None) -> list[date]:
-        """Tage, deren Klassenbuch gelesen wird: HOMEWORK_DAYS_AHEAD Tage voraus,
-        heute und HOMEWORK_DAYS_BACK Tage zurück (beim ersten Abruf
-        HOMEWORK_FIRST_DAYS_BACK), ohne Sonntage; ältere Tage als gestern nur,
-        wenn sie noch nicht gespeichert sind (Einträge ändern sich danach kaum noch)."""
+        """Recheck the retained window and older open days, excluding Sundays."""
         today = today or date.today()
-        known = self.homework_known.get(str(self._student.student_id), set())
-        days_back = HOMEWORK_DAYS_BACK if known else HOMEWORK_FIRST_DAYS_BACK
-        days = []
-        for back in range(-HOMEWORK_DAYS_AHEAD, days_back + 1):
-            day = today - timedelta(days=back)
-            if day.isoweekday() == 7:
-                continue
-            if back >= 2 and day.isoformat() in known:
-                continue
-            days.append(day)
-        return days
+        # Recheck the entire retained window: teachers can edit older assignments.
+        days = {today - timedelta(days=back) for back in range(-HOMEWORK_DAYS_AHEAD, HOMEWORK_DAYS_BACK + 1)}
+        days.update(date.fromisoformat(d) for d in self.homework_pending.get(str(self._student.student_id), set()))
+        return sorted((d for d in days if d.isoweekday() != 7), reverse=True)
 
     async def async_homework_online(self) -> None:
         self._homework = {}
@@ -277,7 +263,7 @@ class SchulPortal(ElternPortalAPI):
             async with self._session.get(url) as resp:
                 resp.raise_for_status()
                 page = parse_klassenbuch(await resp.text(), self._beautiful_soup_parser)
-            if page["date"] is None:
+            if page["date"] != day.isoformat():
                 # z. B. Anmeldeseite statt Klassenbuch: lieber Fehler als ein leerer Tag,
                 # der gespeicherte Hausaufgaben überschreibt
                 raise ValueError(f"Klassenbuch {day:%d.%m.%Y}: unerwartete Seite")
@@ -544,6 +530,8 @@ class SchulPortal(ElternPortalAPI):
                     "sicknote",
                     "homework",
                 ):
+                    if name == "homework" and not self.homework_fetch:
+                        continue
                     method = getattr(self, f"async_{name}_{sfx}")
                     if err := await self._section(name, method):
                         errors.append(err)
@@ -565,7 +553,8 @@ class SchulPortal(ElternPortalAPI):
                     child.timetable = list(self._timetable)
                 if "substitution" not in failed:
                     child.substitutions = dict(self._subst)
-                if "homework" not in failed:
+                child.homework_skipped = not self.homework_fetch
+                if self.homework_fetch and "homework" not in failed:
                     child.homework = dict(self._homework)
                 if "sicknote" not in failed:
                     child.sicknotes = [
@@ -1153,7 +1142,8 @@ def parse_klassenbuch(html: str, parser: str = "html.parser") -> dict[str, Any]:
             "due": None,
             "details": {},
         }
-        for label_cell, value_cell in rows:
+        for row in rows:
+            label_cell, value_cell = row[:2]
             label = label_cell.get_text(" ", strip=True)
             due = None
             for tag in value_cell.find_all("i"):

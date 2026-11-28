@@ -16,7 +16,6 @@ from custom_components.eltern_portal_schulmanager.const import DOMAIN, EVENT_NEW
 from custom_components.eltern_portal_schulmanager.portal import (
     HOMEWORK_DAYS_AHEAD,
     HOMEWORK_DAYS_BACK,
-    HOMEWORK_FIRST_DAYS_BACK,
     SchulPortal,
     parse_klassenbuch,
 )
@@ -77,41 +76,24 @@ def test_parse_klassenbuch_without_entries() -> None:
     assert parse_klassenbuch(broken)["date"] is None
 
 
-def test_homework_days_skip_sundays_and_known_days() -> None:
+def test_homework_days_recheck_old_and_pending_assignments() -> None:
     api = SchulPortal.__new__(SchulPortal)
     api._student = SimpleNamespace(student_id=7)
-    api.homework_known = {}
-    wednesday = date(2026, 3, 11)
-    ahead = [wednesday + timedelta(days=n) for n in range(HOMEWORK_DAYS_AHEAD, 0, -1)]
-    ahead = [d for d in ahead if d.isoweekday() != 7]
-    # erster Abruf (nichts gespeichert): die nächsten Tage und der letzte Monat, ohne Sonntage
-    first = api.homework_days(wednesday)
-    assert first[:len(ahead) + 1] == [*ahead, wednesday]
-    assert first[-1] == wednesday - timedelta(days=HOMEWORK_FIRST_DAYS_BACK)
-    sundays_back = sum(1 for n in range(HOMEWORK_FIRST_DAYS_BACK + 1)
-                       if (wednesday - timedelta(days=n)).isoweekday() == 7)
-    assert len(first) == len(ahead) + HOMEWORK_FIRST_DAYS_BACK + 1 - sundays_back
-    assert all(d.isoweekday() != 7 for d in first)
-    # danach: heute und gestern immer, ältere Tage der letzten Woche nur, wenn sie fehlen
-    saturday = wednesday - timedelta(days=4)
-    api.homework_known = {"7": {saturday.isoformat()}}
-    days = api.homework_days(wednesday)
-    assert days[-1] == wednesday - timedelta(days=HOMEWORK_DAYS_BACK)
-    # 8 Tage zurück ohne Sonntag und den gespeicherten Samstag, dazu die Tage voraus
-    assert saturday not in days and len(days) == len(ahead) + HOMEWORK_DAYS_BACK - 1
-    # Tage voraus, heute und gestern werden immer gelesen, auch wenn gespeichert
-    api.homework_known = {"7": {d.isoformat() for d in first}}
-    assert api.homework_days(wednesday) == [*ahead, wednesday, wednesday - timedelta(days=1)]
+    today = date(2026, 3, 11)
+    api.homework_pending = {"7": {"2026-01-07"}}
+    days = api.homework_days(today)
+    assert today - timedelta(days=4) in days  # late edits must be read again
+    assert date(2026,1,7) in days  # older, still-open project
+    assert max(days) == today + timedelta(days=HOMEWORK_DAYS_AHEAD)
+    assert today - timedelta(days=HOMEWORK_DAYS_BACK) in days
+    assert all(d.isoweekday() != 7 for d in days)
 
 
 async def test_homework_online_reads_each_day(hass: HomeAssistant, aioclient_mock) -> None:
     api = SchulPortal(async_get_clientsession(hass), "bspgym", "x", "p")
     api._student = SimpleNamespace(student_id=7)
     today = date.today()
-    api.homework_known = {
-        "7": {(today - timedelta(days=n)).isoformat() for n in range(2, HOMEWORK_DAYS_BACK + 1)}
-    }
-    candidates = [today - timedelta(days=n) for n in range(-HOMEWORK_DAYS_AHEAD, 2)]
+    candidates = api.homework_days(today)
     for day in candidates:
         aioclient_mock.get(
             f"{api.base_url}service/klassenbuch?cur_date={day:%d.%m.%Y}",
@@ -165,9 +147,9 @@ async def test_homework_flow(hass: HomeAssistant, media_dir) -> None:
         rows = {r["fach"]: r for r in st.attributes["hausaufgaben"]}
         assert rows["Mathematik"]["faellig"] == (today + timedelta(days=2)).isoformat()
         assert rows["Sport"]["faellig"] is None
-        cal = [e for e in m.child_events("anna") if e["category"] == "hausaufgabe"]
-        assert {e["title"] for e in cal} == {"Mathematik: Buch S. 12 Nr. 3a-c", "Sport: Turnschuhe mitbringen"}
-        assert all(e["summary"].startswith("📚 ") for e in cal)
+        cal = [e for e in m.child_events("anna") if e["category"] == "frist_aufgabe"]
+        assert len(cal) == 1 and "Mathematik" in cal[0]["title"]  # only explicit due dates produce calendar deadlines
+        assert all(e.get("task_id") for e in cal)
 
         # neue Hausaufgabe am nächsten Abruf -> genau ein Ereignis, Wiederholung -> keins
         tomorrow = today + timedelta(days=1)
@@ -190,7 +172,7 @@ async def test_homework_flow(hass: HomeAssistant, media_dir) -> None:
         st = hass.states.get("sensor.schule_anna_hausaufgaben")
         assert st.state == "4"
         assert sorted(st.attributes["morgen"]) == ["Biologie: Plakat fertig", "Elternbrief unterschreiben"]
-        assert "📚 Elternbrief unterschreiben" in {e["summary"] for e in m.child_events("anna")}
+        assert any("Elternbrief unterschreiben" in e["summary"] for e in m.child_events("anna"))
 
         # Klassenbuch nicht lesbar -> Sensor nicht verfügbar, gespeicherte Tage bleiben
         state["homework"] = None
@@ -207,7 +189,7 @@ def test_child_homework_dates(hass: HomeAssistant) -> None:
     m = SchulManager.__new__(SchulManager)
     today = dt_util.now().date()
     friday = today - timedelta(days=(today.isoweekday() - 5) % 7 or 7)
-    m.data = {"homework": {}, "homework_seen": {}}
+    m.data = {"homework": {}, "homework_seen": {}, "children": {}}
     old = (today - timedelta(days=40)).isoformat()
     item = {"subject": "Kunst", "teacher": None, "homework": "Skizze", "due": None, "substitute": False}
     assert m._merge_homework("anna", {old: [item], friday.isoformat(): [item]}) == []
@@ -217,8 +199,84 @@ def test_child_homework_dates(hass: HomeAssistant) -> None:
     entered_ahead = dict(item, subject="Mathematik", homework="Heft", due=(soon + timedelta(days=2)).isoformat())
     m._merge_homework("anna", {soon.isoformat(): [entered_ahead]})
     assert any(h["subject"] == "Mathematik" and h["given"] == soon.isoformat() for h in m.child_homework("anna"))
-    # Freitag ohne Datum: offen bis Montag
-    art = [h for h in m.child_homework("anna", include_done=True) if h["subject"] == "Kunst"]
-    monday = friday + timedelta(days=3)
-    assert art[0]["overdue"] == (today > monday)
-    assert any(h["subject"] == "Kunst" for h in m.child_homework("anna")) == (today <= monday)
+    # No invented deadline; once imported, only a user's completion closes it.
+    assert any(h["subject"] == "Mathematik" for h in m.child_homework("anna"))
+
+from .test_schedule import manager  # noqa: F401
+from custom_components.eltern_portal_schulmanager.const import CONF_HOMEWORK_ENABLED, CONF_HOMEWORK_INTERVAL
+from datetime import datetime, timezone
+
+
+def assignment(text="Projekt", due="2027-01-20", **kwargs):
+    return {"subject":"Kunst", "teacher":"Frau Beispiel", "homework":text, "due":due, **kwargs}
+
+
+async def test_homework_keeps_long_projects_edits_user_status_and_comments(manager):
+    m = manager
+    with patch("custom_components.eltern_portal_schulmanager.manager.dt_util.now", return_value=datetime(2026,11,28,12,tzinfo=timezone.utc)):
+        assert m._merge_homework("anna", {"2026-10-20":[assignment()]}) == []
+        task = m.child_tasks("anna")[0]
+        tid = task["id"]
+        assert "2026-10-20" in m.data["homework"]["anna"]["days"]
+        m.update_task(tid, status="erledigt", comment="Fertig")
+        task["reminded"] = ["d1"]
+        assert not m.child_homework("anna")
+        assert len(m.child_homework("anna", include_done=True)) == 1
+        assert not m._merge_homework("anna", {"2026-10-20":[assignment("Projekt mit Quellen", due="2027-01-22", teacher="Herr Vertretung")]})
+        assert task["status"] == "erledigt" and task["comment"] == "Fertig"
+        assert task["due"] == "2027-01-22" and task["id"] == tid
+        assert task["reminded"] == []
+        m.complete_task(tid, False)
+        assert len(m.child_homework("anna")) == 1
+        m._merge_homework("anna", {"2026-10-20":[]})
+        assert task["source_removed"] and "nicht mehr eingetragen" in task["details"]
+        assert task["status"] == "offen"
+        # Expired imported tasks stay open and visible until completed.
+        m._merge_homework("anna", {"2026-10-20":[assignment(due="2026-11-27")]})
+        assert m.child_homework("anna")[0]["overdue"]
+        assert not m.child_homework("max")
+        await m.store.async_save(m.data)
+        from custom_components.eltern_portal_schulmanager.manager import SchulManager
+        restored = SchulManager(m.hass, m.entry)
+        await restored.async_load()
+        assert restored.tasks[tid]["comment"] == "Fertig"
+        assert restored.child_homework("anna")[0]["task_id"] == tid
+
+
+async def test_homework_first_import_duplicates_and_school_day_boundary(manager):
+    m = manager
+    with patch("custom_components.eltern_portal_schulmanager.manager.dt_util.now", return_value=datetime(2026,11,30,12,tzinfo=timezone.utc)):
+        m._merge_homework("anna", {"2026-11-28":[assignment(due=None),assignment("Zweites Projekt")]})
+        assert len(m.child_tasks("anna")) == 2  # Saturday without due remains available Monday
+        ids = [t["id"] for t in m.child_tasks("anna")]
+        fresh = m._merge_homework("anna", {"2026-11-30":[assignment(subject=None)]})
+        assert len(fresh) == 1 and fresh[0]["subject"] is None
+        assert not m._merge_homework("anna", {"2026-11-30":[assignment(subject=None)]})
+        assert len(set(ids)) == 2
+        assert not m._merge_homework("max", {"2026-10-01":[assignment(due="2026-10-02")]})
+        assert not m.child_tasks("max")
+
+
+async def test_homework_fetch_opt_in_throttle_and_invalid_response(manager, aioclient_mock):
+    m = manager
+    assert not m._homework_due("demo")
+    m.hass.config_entries.async_update_entry(m.entry, options={CONF_HOMEWORK_ENABLED:True, CONF_HOMEWORK_INTERVAL:180})
+    assert m._homework_due("demo")
+    m._merge_homework("anna", {})
+    assert not m._homework_due("demo")
+    with patch("custom_components.eltern_portal_schulmanager.manager.dt_util.now", return_value=dt_util.now()+timedelta(hours=4)):
+        assert m._homework_due("demo")
+    assert m._homework_due("unknown-school")
+    api = SchulPortal(async_get_clientsession(m.hass), "bspgym", "x", "p")
+    api._student = SimpleNamespace(student_id=7)
+    day = date(2026,11,30)
+    api.homework_days = lambda: [day]
+    aioclient_mock.get(f"{api.base_url}service/klassenbuch?cur_date=30.11.2026",text=_page(day+timedelta(days=1),day+timedelta(days=2)))
+    with pytest.raises(ValueError, match="unerwartete Seite"):
+        await api.async_homework_online()
+    assert not api._homework
+
+
+def test_klassenbuch_tolerates_extra_table_cells():
+    page = _page(date(2026,11,30),date(2026,12,2)).replace('<td>Hausaufgabe</td>', '<td>Hausaufgabe</td>').replace('</td></tr>', '</td><td>Zusatzspalte</td></tr>')
+    assert parse_klassenbuch(page)["entries"][0]["homework"]

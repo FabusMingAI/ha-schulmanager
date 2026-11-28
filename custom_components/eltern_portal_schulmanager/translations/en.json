@@ -137,13 +137,17 @@
               "scan_interval": "Poll portals every",
               "auto_download": "Store attachments/PDFs automatically",
               "analyze_days": "On first import, analyse the last",
-              "lookback_days": "Read portal messages from the last"
+              "lookback_days": "Read portal messages from the last",
+              "homework_enabled": "Read class register homework",
+              "homework_interval": "Fetch class register every"
             },
             "data_description": {
               "scan_interval": "How often the portals are fetched.",
               "auto_download": "Note: Eltern-Portal treats downloading a parent letter as acknowledging receipt.",
               "analyze_days": "On the first import only messages from this period are analysed; older ones are archived as read.",
-              "lookback_days": "How far back messages are taken from the portal."
+              "lookback_days": "How far back messages are taken from the portal.",
+              "homework_enabled": "Optional, disabled by default. Already imported tasks are retained.",
+              "homework_interval": "Separate interval in minutes, at least the normal portal interval. Rechecks 30 past days, 7 coming days and older open assignments."
             }
           },
           "dashboard": {

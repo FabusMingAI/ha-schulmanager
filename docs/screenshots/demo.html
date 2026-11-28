@@ -185,8 +185,8 @@
   // Gefälschtes hass-Objekt: liefert nur die Demo-Daten
   window.hass = {
     callWS: async (msg) => msg.type === "eltern_portal_schulmanager/data" ? { children: msg.child ? children.filter(c => c.key === msg.child) : children, legend: LEGEND, today: TODAY, errors: [],
-        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.17.0", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
-      : msg.type === "eltern_portal_schulmanager/task" ? TASK : msg.type === "eltern_portal_schulmanager/item" ? ITEM
+        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.18.0", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
+      : msg.type === "eltern_portal_schulmanager/task" ? (children.flatMap(c=>c.tasks).find(t=>t.id===msg.task_id&&t.source==="klassenbuch") || TASK) : msg.type === "eltern_portal_schulmanager/item" ? ITEM
       : msg.type === "eltern_portal_schulmanager/event_links" ? { ics: "#ics", google: "#google" } : {},
     callService: async (domain, service, data) => {
       const child = children.find(c => c.key === data.child);
@@ -197,6 +197,7 @@
           else entry.hidden = data.action === "hide";
         }
       }
+      if(service === "update_task") {const task=children.flatMap(c=>c.tasks).find(t=>t.id===data.task_id);if(task)Object.assign(task,data);}
       if (service === "timetable_options" && child) child.schedule_options = {messages:data.messages,holidays:data.holidays};
     },
     user: { is_admin: true },
@@ -231,6 +232,13 @@
     anna.schedule=[change,{...change,uid:"demo-unclear",end:null,status:"proposed",needs_period:true,subjects:["M"],lesson_uids:["demo-maths"],details:"Mathematik in der 9d entfällt bis auf Weiteres.",sources:[{title:"Mathematik: Zeitraum prüfen",url:"https://example.org/mathe"}]}];
     anna.timetable.find(l=>l.subject==="M").schedule_uid="demo-maths";
     anna.substitutions={available:true,stand:"Demo-Daten",days:[{date:"2026-10-07",entries:[{uid:"demo-cancel",lesson:"7",lesson_uid:"demo-intensive",subject:"LInt",kind:"entfall",lesson_change_uid:change.uid,sources,info:"Unterrichtspause bis 23.12.2026"}]}]};
+  }
+  if(q.get("homework")==="1") {
+    anna.tasks=[{id:"hausaufgabe-demo",child:"anna",title:"Kunst: Modell fertigstellen",type:"aufgabe",source:"klassenbuch",status:"offen",due:"2026-10-07",published:"2026-09-01",details:"Ein Modell bauen und die Arbeitsschritte dokumentieren.",source_url:"https://example.org/service/klassenbuch?cur_date=01.09.2026",comment:"Material besorgt"},
+      {id:"hausaufgabe-undated",child:"anna",title:"Englisch: Vokabeln wiederholen",type:"aufgabe",source:"klassenbuch",status:"offen",due:null,published:TODAY,details:"Vokabeln aus Unit 2 wiederholen."}];
+    max.tasks=[{id:"hausaufgabe-maths",child:"max",title:"Mathematik: Buch S. 42, Nr. 3–5",type:"aufgabe",source:"klassenbuch",status:"offen",due:"2026-10-06",published:TODAY}];
+    anna.items=[];max.items=[];anna.unread=0;max.unread=0;
+    anna.events=[{uid:"frist-hausaufgabe-demo",task_id:"hausaufgabe-demo",date:"2026-10-07",title:"Kunst: Modell fertigstellen",category:"frist_aufgabe"}];max.events=[];
   }
   const s = document.createElement("script");
   s.src = "../../custom_components/eltern_portal_schulmanager/www/eltern-portal-schulmanager-card.js";

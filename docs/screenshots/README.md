@@ -57,3 +57,5 @@ override. The agenda list screenshot deliberately clicks **Alle**; live updates
 retain that user selection, while a new card starts with the timetable again.
 
 The v0.17.0 lesson-change image uses `demo.html?card=stundenplan&lessonchanges=1`. It shows fictional class 9d with cancelled Latin intensification, regular Latin and an uncertain mathematics period requiring confirmation. These illustrative overlays are fixed demo data; backend extraction and confirmation are covered by the integration and browser tests.
+
+The unreleased homework preview uses `demo.html?card=agenda&homework=1`. The fictional long-term art project, undated vocabulary and mathematics assignment use the normal task controls; their calendar deadline copy is suppressed in the combined list.

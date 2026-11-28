@@ -51,6 +51,18 @@ Die Erkennung prüft konservativ deutsche Formulierungen und Fachkürzel ohne zu
 
 Für Automationen akzeptiert `timetable_entry` beim Bestätigen einer Unterrichtsänderung optional `start` und `end` (ISO-Daten) sowie `lesson_uids`. Zeiträume über einem Jahr und unpassende Stunden-IDs werden abgelehnt. Wiederherstellen einer unklaren Änderung verwirft den manuell bestätigten Zeitraum und fragt erneut nach.
 
+## Hausaufgaben aus dem Klassenbuch (unveröffentlicht)
+
+<img src="docs/images/hausaufgaben.png" width="540" alt="Hausaufgaben für zwei Kinder in der gemeinsamen Aufgabenansicht">
+
+In den Integrationsoptionen unter **Abruf → Hausaufgaben aus dem Klassenbuch lesen** einschalten. Das eigene Intervall beträgt standardmäßig 180 Minuten (einstellbar 30–1440); geprüft wird beim normalen Portalabruf. Standardmäßig ausgeschaltet. Späteres Ausschalten beendet den Abruf und behält importierte Aufgaben. Das normale Portalintervall begrenzt die tatsächliche Häufigkeit.
+
+Hausaufgaben erscheinen je Kind als normale Aufgaben unter **Aufgaben** und **Alle**: mit Fach, Quelldatum, Originaltext und Link zum Klassenbuch. Abhaken, wieder öffnen und kommentieren funktioniert über die vorhandenen Bedienelemente und die Home-Assistant-To-do-Liste. Explizite Fälligkeiten erzeugen eine verknüpfte Kalenderfrist; die gemeinsame Liste unterdrückt diese Doublette. Ohne Datum wird keine Frist erfunden. Importierte Aufgaben bleiben auch nach der Fälligkeit offen, bis sie abgehakt werden.
+
+Text- und Datumsänderungen aktualisieren die Aufgabe derselben Unterrichtseinheit und erhalten Erledigt-Status und Kommentare. Eine geänderte Frist setzt ihre Erinnerungsstufen zurück. Zurückgezogene Hausaufgaben bleiben mit einem Hinweis auf den entfernten Quelleintrag sichtbar und werden nicht automatisch erledigt. Der Erstimport überspringt historische überfällige Einträge und löst keine Neu-Ereignisse aus; spätere neue Aufgaben senden `eltern_portal_schulmanager_new_homework`. Reguläre Aufgabenerinnerungen folgen den vorhandenen Erinnerungseinstellungen.
+
+Jeder Klassenbuchabruf prüft die letzten 30 Tage, die kommenden 7 Tage und ältere Tage mit noch offenen Hausaufgaben erneut (ohne Sonntage): ungefähr 33 Seiten je Kind zuzüglich älterer offener Tage, im eigenen Intervall. Dadurch werden spätere Korrekturen erkannt. Rohdaten verfallen normalerweise nach 30 Tagen; Tage mit offenen Aufgaben und die Aufgaben selbst bleiben erhalten. Loginseiten, abweichende Seitendaten und Bereichsfehler erhalten gespeicherte Daten; bei einem Bereichsfehler wird der Hausaufgabensensor nicht verfügbar. Er zählt nicht abgehakte Aufgaben einschließlich überfälliger Aufgaben.
+
 ## Was passiert automatisch
 
 | Schritt | Was die Integration tut |
@@ -344,7 +356,7 @@ währenddessen ausfallen.
 - **Geänderte Mitteilungen:** Ändert eine Lehrkraft eine Mitteilung im Portal, wird sie neu ausgewertet und als ungelesen angezeigt. Reine Unterschiede in Leerzeichen oder Zeilenumbrüchen zählen nicht, und sehen die meisten bekannten Mitteilungen auf einmal anders aus (z. B. nach einem Update von Portal oder Integration), werden sie still aktualisiert, statt alle wieder ungelesen zu werden.
 - **Verbindung:** Jeder Abruf nutzt je Schule eine eigene, frische Verbindung. Trennt das Portal sie („Server disconnected“), versucht die Integration es nach ein paar Sekunden noch einmal, bevor sie die zuletzt gelesenen Daten behält.
 - **Krankmeldungen** werden nur gelesen, nie abgeschickt – krankmelden wie gewohnt im Portal.
-- **Klassenbuch:** gelesen werden nur die Hausaufgaben: die nächsten 7 Tage (manche Lehrkräfte tragen Hausaufgaben vorab ein), heute und die letzte Woche, beim ersten Abruf die letzten 30 Tage. Tage vor gestern werden nur einmal gelesen.
+- **Klassenbuch:** optionaler Hausaufgabenimport mit eigenem Intervall; siehe [Hausaufgaben](#hausaufgaben-aus-dem-klassenbuch-unveröffentlicht).
 - **Noch nicht enthalten:** „Kommunikation Eltern/Klassenleitung“ (nur Fachlehrkräfte).
 - Wer zusätzlich die HACS-Integration `elternportal` nutzt, sollte auf dieselbe `pyelternportal`-Version achten (hier 0.0.27).
 - Dieses Projekt steht in keiner Verbindung zum Eltern-Portal oder dessen Betreiber.

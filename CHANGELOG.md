@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Read homework from the class register (Klassenbuch, #53): new sensor `sensor.schule_<child>_hausaufgaben` with the open assignments and their due dates, homework in the child's calendar on the due date, and the event `eltern_portal_schulmanager_new_homework` for new entries. Each fetch reads the next 7 days (homework entered ahead), today and the past week, the first fetch the past 30 days; days older than yesterday only once.
-- Hausaufgaben aus dem Klassenbuch lesen (#53): neuer Sensor `sensor.schule_<kind>_hausaufgaben` mit den offenen Hausaufgaben und ihren Fälligkeiten, Hausaufgaben im Kalender des Kindes am Fälligkeitstag und das Ereignis `eltern_portal_schulmanager_new_homework` für neue Einträge. Jeder Abruf liest die nächsten 7 Tage (vorab eingetragene Hausaufgaben), heute und die letzte Woche, der erste die letzten 30 Tage; Tage vor gestern nur einmal.
+- Import class-register homework as persistent, completable tasks with source links and deduplicated calendar deadlines. Preserve long-term/overdue tasks, comments and completion across text/date corrections. Recheck older sources at an opt-in configurable interval; preserve data on invalid pages and failures. Includes the original Klassenbuch parser/sensor contribution from #54 and additional backend/browser regression tests.
+- Klassenbuch-Hausaufgaben als dauerhaft abhaktbare Aufgaben mit Quellenlinks und Kalenderfristen ohne Doubletten importieren. Langzeit-/überfällige Aufgaben, Kommentare und Erledigt-Status bei Korrekturen erhalten. Ältere Quellen in optionalem, konfigurierbarem Intervall erneut prüfen; Daten bei ungültigen Seiten und Fehlern erhalten. Enthält Parser/Sensor aus #54 und zusätzliche Backend-/Browsertests.
 
 ## 0.17.0 – 2026-11-28
 

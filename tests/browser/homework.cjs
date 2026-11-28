@@ -1,0 +1,17 @@
+// Homework uses the normal task model: one row, explicit completion, source link.
+const {chromium}=require('playwright');const assert=require('node:assert/strict');const path=require('node:path');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});try{for(const width of [1280,390]){
+ const p=await b.newPage({viewport:{width,height:1050}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.setContent('<!doctype html><style>body{margin:12px;font:14px sans-serif;background:#111;color:#eee;--primary-color:#03a9f4;--primary-text-color:#eee;--secondary-text-color:#aaa;--divider-color:#444;--card-background-color:#222;--secondary-background-color:#333}ha-card{display:block}</style>');
+ await p.addScriptTag({path:path.resolve(__dirname,'../../custom_components/eltern_portal_schulmanager/www/eltern-portal-schulmanager-card.js')});
+ await p.evaluate(()=>{
+  const task={id:'hausaufgabe-project',title:'Kunst: Langzeitprojekt',type:'aufgabe',source:'klassenbuch',published:'2026-10-20',due:'2026-12-02',status:'offen',details:'Ein Modell bauen.',source_url:'https://example.org/service/klassenbuch?cur_date=20.10.2026',child:'max',child_name:'Max',comment:'Material besorgt'};
+  const child={key:'max',name:'Max',tasks:[task],items:[],events:[{uid:'frist-hausaufgabe-project',task_id:task.id,date:task.due,title:task.title,category:'frist_aufgabe'}],timetable:[],schedule:[],substitutions:{days:[]}};
+  window.fixture={today:'2026-11-28',children:[child]};window.card=document.createElement('eltern-portal-schulmanager-agenda');card.setConfig({});document.body.append(card);card.hass={connection:{subscribeMessage:async()=>()=>{}},callWS:async msg=>msg.type.endsWith('/data')?structuredClone(fixture):msg.type.endsWith('/task')?{...structuredClone(task),item:null,calendar:{}}:{},callService:async(domain,service,data)=>{if(service==='update_task')Object.assign(task,data);}};
+ });
+ const c=p.locator('eltern-portal-schulmanager-agenda');await c.locator('[data-ag-filter="tasks"]').click();assert.equal(await c.locator('.ag-entry').count(),1);assert.match(await c.locator('.ag-entry').innerText(),/Klassenbuch vom 20.10./);
+ await c.locator('[data-task="hausaufgabe-project"]').click();const dialog=c.getByRole('dialog');await dialog.waitFor();assert.match(await dialog.innerText(),/Hausaufgabe aus dem Klassenbuch/);assert.equal(await dialog.getByRole('link',{name:'Im Klassenbuch öffnen'}).getAttribute('href'),'https://example.org/service/klassenbuch?cur_date=20.10.2026');await c.locator('.close2').click();
+ await c.getByRole('button',{name:'Kunst: Langzeitprojekt: Als erledigt markieren'}).click();assert.equal(await c.locator('.ag-entry').count(),0);await c.getByRole('combobox',{name:'Ansicht',exact:true}).selectOption('done');await c.getByRole('button',{name:'Kunst: Langzeitprojekt: Wieder öffnen'}).click();
+ await c.locator('[data-ag-shortcut="tasks"]').click();assert.equal(await c.locator('.ag-entry').count(),1);await p.evaluate(()=>{fixture.today='2026-12-10';return card._load();});assert.equal(await c.locator('[data-group="overdue"] .ag-entry').count(),1);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.deepEqual(errors,[]);await p.close();console.log(`PASS homework ${width}px: source, deadline dedup, completion/reopen and overdue retention`);
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

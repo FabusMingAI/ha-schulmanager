@@ -35,3 +35,5 @@ Default-tab regression checks reopen family/child cards and expect **Stundenplan
 while data refreshes preserve a selected **Alle** filter.
 
 Lesson-change checks cover precise lesson identity (including parallel regular Latin), source links, removal/restoration, required date confirmation, automatic expiry and desktop/mobile overflow. Backend tests additionally cover original versus AI text, class scope, archived/read sources, holidays, newer resumptions, persistence and service validation.
+
+Homework checks exercise the real unified agenda at desktop/mobile widths: source/date labels, original class-register link, deduplicated deadline, completion/reopening and overdue retention.

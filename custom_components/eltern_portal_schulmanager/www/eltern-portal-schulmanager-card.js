@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.17.0";
+  const VERSION = "0.18.0";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -851,7 +851,7 @@
           <textarea class="cm" placeholder="z. B. „Überwiesen am 2.10.“ oder „Zettel liegt im Ranzen“">${esc(t.comment || "")}</textarea>
           <div class="btns"><button class="btn primary save-cm">Kommentar speichern</button><span class="saved-msg">${t.comment_at ? `<span class="sub">zuletzt ${fmtDate(t.comment_at)}</span>` : ""}</span></div>
         </div>
-        ${t.item ? `<div class="sec"><div class="lbl">Quelle</div>${this._sourceHtml(t.item, { openText: !t.item.files.length })}</div>` : `<div class="sec sub">Eigene Aufgabe (ohne Mitteilung).</div>`}
+        ${t.item ? `<div class="sec"><div class="lbl">Quelle</div>${this._sourceHtml(t.item, { openText: !t.item.files.length })}</div>` : `<div class="sec sub">${t.source==='klassenbuch'?`Hausaufgabe aus dem Klassenbuch.${/^https?:\/\//.test(t.source_url||'')?` <a href="${esc(t.source_url)}" target="_blank" rel="noopener">Im Klassenbuch öffnen</a>`:''}`:'Eigene Aufgabe (ohne Mitteilung).'}</div>`}
         ${others.length ? `<div class="sec"><div class="lbl">Weitere Aufgaben aus dieser Mitteilung</div>${this._taskList(others, "")}</div>` : ""}
       `;
       this._showDialog(`${esc(t.icon)} ${esc(datedTitle(t.published, t.title, true))}${t.child_name ? ` <span class="sub">· ${esc(t.child_name)}</span>` : ""}`, body, (ov) => {
@@ -1977,7 +1977,7 @@
 
       _taskRow(e,today) {
         const t=e.task;const done=t.status==='erledigt';const progress=t.status==='in_arbeit';const next=done?'offen':'erledigt';
-        const meta=[e.name,t.amount_text,t.comment?'Kommentar vorhanden':'',t.published?`${t.source==='manuell'?'Angelegt am':'Mitteilung vom'} ${shortDate(t.published)}`:''].filter(Boolean);
+        const meta=[e.name,t.amount_text,t.comment?'Kommentar vorhanden':'',t.published?`${t.source==='klassenbuch'?'Klassenbuch vom':t.source==='manuell'?'Angelegt am':'Mitteilung vom'} ${shortDate(t.published)}`:''].filter(Boolean);
         return `<article class="ag-entry ${done?'done':''}" data-ag-entry="${esc(e.key)}"><div class="ag-line"><button class="ag-status ${done?'done':progress?'progress':''}" data-toggle="${esc(t.id)}" data-next="${next}" aria-label="${esc(t.title)}: ${done?'Wieder öffnen':'Als erledigt markieren'}" title="${done?'Erledigt':progress?'In Arbeit':'Offen'}"><ha-icon icon="${done?'mdi:check-circle':progress?'mdi:progress-clock':'mdi:checkbox-blank-circle-outline'}" aria-hidden="true">${done?'✓':progress?'◷':'○'}</ha-icon></button><button class="ag-open" data-task="${esc(t.id)}"><span class="ag-title"><ha-icon icon="${taskIcons[t.type]||'mdi:clipboard-check-outline'}" aria-hidden="true">${esc(t.icon||'✅')}</ha-icon>${esc(t.title)}${t.has_files?' 📎':''}</span><span class="ag-meta"><span>Aufgabe${progress?' · In Arbeit':''}</span>${meta.map((m,i)=>`<span class="${i===0?'ag-who':''}">${esc(m)}</span>`).join('')}</span></button><span class="ag-time ${e.date&&e.date<today&&!done?'ag-over':''}">${e.date?'bis '+shortDate(e.date):'ohne Frist'}</span></div></article>`;
       }
 

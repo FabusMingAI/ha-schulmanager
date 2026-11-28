@@ -53,6 +53,18 @@ Detection uses conservative German wording and subject aliases, without addition
 
 For automation, `timetable_entry` accepts optional `start` and `end` (ISO dates) and `lesson_uids` when confirming a lesson change. Periods longer than one year and unrelated lesson IDs are rejected. Restoring an uncertain change clears its manually confirmed period and asks again.
 
+## Homework from the class register (unreleased)
+
+<img src="docs/images/hausaufgaben.png" width="540" alt="Hausaufgaben für zwei Kinder in der gemeinsamen Aufgabenansicht">
+
+Enable **Read class register homework** under the integration options → **Abruf**. The separate interval defaults to 180 minutes (30–1440 configurable), checked on normal portal fetches. Disabled by default; disabling it later stops fetching and retains imported tasks. The normal portal interval is the minimum effective frequency.
+
+Homework appears as normal, child-scoped tasks in **Aufgaben** and **Alle**, with subject, source date, original text and a link to the class register. Complete or reopen it and add comments using the existing controls and Home Assistant to-do list. Explicit due dates produce one linked calendar deadline; the combined list suppresses that duplicate. Undated homework receives no invented deadline. Imported tasks stay open after their due date until you complete them.
+
+Text and due-date edits update the existing lesson's task while preserving completion and comments. A changed deadline resets its reminder stages. Withdrawn homework stays visible with a source-removal notice, rather than being marked completed automatically. The first import skips historical overdue entries and sends no new-homework events; subsequent new entries emit `eltern_portal_schulmanager_new_homework`. Regular task reminders follow the existing reminder settings.
+
+Each homework fetch rechecks the previous 30 days, the coming 7 days and older days with still-open homework (excluding Sundays): approximately 33 page requests per child, plus older open days, at the separate interval. This detects late corrections. Raw days normally expire after 30 days, but days with open tasks and the tasks themselves are retained. Login pages, mismatched dates and failed sections preserve stored data; the homework sensor becomes unavailable on a section failure. The sensor counts manually uncompleted tasks, including overdue ones.
+
 ## Features
 
 - **Reads the portal directly** – parent letters (*Elternbriefe*), messages from teachers, notice board, surveys, **exams and tests** (*Schulaufgaben, Stegreifaufgaben* …), **timetable**, **substitution plan** (*Vertretungsplan*) and **sick notes** (*Krankmeldungen*). Several schools and children with one installation.
@@ -338,7 +350,7 @@ open locally, but links that lead to the external portal may not work.
 - **Changed messages:** if a teacher edits a message in the portal, it is analysed again and shown as unread. Pure formatting differences (spaces, line breaks) are ignored, and if most known messages look different at once (e.g. after a portal or integration update), they are updated quietly instead of all becoming unread again.
 - **Connection:** every fetch uses its own fresh connection per school. If the portal drops it ("Server disconnected"), the integration tries once more after a few seconds before keeping the last known data.
 - **Sick notes** are only read, never submitted – report sickness in the portal as usual.
-- **Class register (Klassenbuch):** only the homework is read: the next 7 days (teachers sometimes enter homework ahead), today, and the past week, on the first fetch the past 30 days. Days older than yesterday are read once.
+- **Class register (Klassenbuch):** opt-in homework import with its own interval; see [Homework](#homework-from-the-class-register-unreleased).
 - **Not yet included:** communication with the class teacher (only subject teachers).
 - If you also use the HACS integration `elternportal`, keep both on the same `pyelternportal` version (here 0.0.27).
 - This project is not affiliated with Eltern-Portal or its operator.

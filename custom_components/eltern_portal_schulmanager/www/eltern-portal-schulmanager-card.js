@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.16.1";
+  const VERSION = "0.16.2";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -1884,7 +1884,7 @@
         if(!this._config) return;
         const today=this._data?.today || new Date().toLocaleDateString('sv-SE');
         const view=this._agendaView || 'upcoming';
-        const filter=this._agendaFilter || 'all';
+        const filter=this._agendaFilter || 'timetable';
         const timetable=filter==='timetable';
         const all=this._data?this._entries():[];
         const isTask=e=>e.kind==='task'||e.kind==='deadline';

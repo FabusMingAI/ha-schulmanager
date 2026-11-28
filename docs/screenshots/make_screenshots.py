@@ -30,7 +30,7 @@ SHOTS = [
     ("stundenplan.png", "stundenplan", 380, "day"),
     ("stundenplan-woche.png", "stundenplan", 700, "week"),
     ("stundenplan-relevanz.png", "stundenplan", 540, "relevance"),
-    ("agenda.png", "agenda", 450, "none"),
+    ("agenda.png", "agenda", 450, "list"),
     ("termine.png", "termine", 400, "expand"),
     ("task-dialog.png", "task", 390, "dialog"),
     ("item-dialog.png", "item", 390, "dialog"),
@@ -101,12 +101,14 @@ def main() -> None:
                 page.close()
                 continue
             card_el = page.locator("eltern-portal-schulmanager-card" if card in ("task", "item") else f"eltern-portal-schulmanager-{card}")
-            card_el.locator("ha-card").wait_for()
+            card_el.locator("ha-card").first.wait_for()
             page.wait_for_function("() => !window.cardEl.shadowRoot.textContent.includes('Lade')")
             if action == "day":
                 card_el.locator("[data-week]").click()
                 card_el.locator('[data-date="2026-10-07"][data-lesson="3"]').click()
                 card_el.locator(".lesson-selected").wait_for()
+            elif action == "list":
+                card_el.locator('[data-ag-filter="all"]').click()
             elif action == "week":
                 card_el.locator("[data-week]").click()
             elif action == "relevance":

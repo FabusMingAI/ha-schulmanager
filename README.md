@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation and screenshots checked against **v0.16.1 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation and screenshots checked against **v0.16.2 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -76,7 +76,7 @@ A compact footer at the end of every generated dashboard view shows the live fet
 The generated "Schule" dashboard shows tasks, appointments and messages in one compact list. **Stundenplan** is the first tab before **Alle / Aufgaben / Termine / Mitteilungen** and switches directly to the timetables. The overview covers all children; each child's tab limits the list to that child. Large welcome headings and extra descriptions are omitted.
 
 - The small counter row is clickable: **offene Aufgaben** (open tasks), **Termine** (appointments in the next 14 days) and **ungelesene Mitteilungen** (unread messages) select their respective filters.
-- **Stundenplan** shows all children’s timetables in the family overview, or only the selected child’s plan on their tab. Filters remain visible for returning to the list. The selected week and day view survive tab switches and data updates. **Alle** remains the initial view.
+- **Stundenplan** shows all children’s timetables in the family overview, or only the selected child’s plan on their tab. Filters remain visible for returning to the list. The selected week and day view survive tab switches and data updates. **Stundenplan** is the initial view whenever the card is opened or reloaded. A list filter chosen during use remains selected across data updates.
 - Filters **Alle / Aufgaben / Termine / Mitteilungen** and views **Aktuell / Ungelesene Mitteilungen / Erledigt / Ausgeblendete Termine** select the content. Overdue tasks and tasks without a deadline stay visible; **Spätere Einträge** extends the two-week horizon. Messages remain in the current list until completed, including messages received on earlier days.
 - A task deadline appears once as its task; its calendar copy is omitted from the list. Tap the status icon to complete/reopen the task, or its text to open the existing dialog with comments, due date, source and PDF.
 - Opening a message shows its text, attachments and tasks and marks it as read. The dialog can change status and read state. Completed messages and tasks remain available under **Erledigt**.
@@ -154,7 +154,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 ## Releases and updates
 
-**v0.16.1** adds **Stundenplan** as the first tab for switching directly between timetables and the combined list. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.16.2** opens the combined overview on the **Stundenplan** tab by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 

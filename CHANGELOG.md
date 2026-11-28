@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.1 – 2026-11-28
+
 - Add **Stundenplan** as the first tab in the combined agenda. Switch between family/child timetables and the list without losing week/day selection. Reuse the agenda’s live subscription; compact counters return directly to their list filter. Generated dashboards use the full-width card without duplicate timetable sections.
 - **Stundenplan** als ersten Reiter der gemeinsamen Übersicht ergänzen. Zwischen Familien-/Kinderplänen und Liste wechseln, ohne gewählte Woche oder Tagesansicht zu verlieren. Die bestehende Datenaktualisierung mitnutzen; kompakte Zähler öffnen wieder den passenden Listenfilter. Erzeugte Dashboards nutzen die breite Karte ohne zusätzliche doppelte Stundenplanbereiche.
 

@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.16.0";
+  const VERSION = "0.16.1";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -1847,7 +1847,7 @@
     const taskIcons={zahlung:'mdi:cash',unterschrift:'mdi:draw',mitbringen:'mdi:bag-personal',rueckmeldung:'mdi:reply',lesen:'mdi:book-open-page-variant'};
     const eventIcons={schulaufgabe:'mdi:pencil-box-outline',test:'mdi:pencil-outline',portal:'mdi:school-outline',krank:'mdi:emoticon-sick-outline',vertretung:'mdi:swap-horizontal',entfall:'mdi:calendar-remove',raum:'mdi:door-open'};
     const css = `
-      :host{container-type:inline-size}.ag-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.ag-plan{min-width:0}.ag-plan h2{font-size:17px;margin:0 0 10px}.ag-tools [hidden]{display:none!important}@container (max-width:720px){.ag-plans{grid-template-columns:1fr}}
+      :host{container-type:inline-size}.ag-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.ag-plans.single{grid-template-columns:1fr}.ag-plan{min-width:0}.ag-plan h2{font-size:17px;margin:0 0 10px}.ag-tools [hidden]{display:none!important}@container (max-width:720px){.ag-plans{grid-template-columns:1fr}}
       .ag-shortcuts{display:flex;flex-wrap:wrap;gap:0 14px;padding:0 16px 4px}.ag-shortcuts button{min-height:44px;padding:4px 0;border:0;background:none;color:var(--secondary-text-color);font:inherit;font-size:12px;cursor:pointer}.ag-shortcuts strong{color:var(--primary-text-color);font-weight:600}.ag-shortcuts button:hover{color:var(--primary-color)}
       .ag-summary{color:var(--secondary-text-color);margin-top:5px;font-size:.88em}
       .ag-tools{padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ag-tools select{font:inherit;font-size:.88em;max-width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}
@@ -1928,7 +1928,7 @@
         }
         html+='</ha-card>';
         const children=(this._data?.children||[]).filter(c=>!this._config.child||c.key===this._config.child);
-        if(timetable)html+=`<div class="ag-plans">${children.map(c=>`<section class="ag-plan"><h2>Stundenplan ${esc(c.name)}${c.classname?' · '+esc(c.classname):''}</h2><div data-ag-plan="${esc(c.key)}"></div></section>`).join('')}</div>`;
+        if(timetable)html+=`<div class="ag-plans${children.length===1?' single':''}">${children.map(c=>`<section class="ag-plan"><h2>Stundenplan ${esc(c.name)}${c.classname?' · '+esc(c.classname):''}</h2><div data-ag-plan="${esc(c.key)}"></div></section>`).join('')}</div>`;
         const root=this._setContent(html);
         this._planCards ||= new Map();
         for(const key of this._planCards.keys())if(!children.some(c=>c.key===key))this._planCards.delete(key);

@@ -662,7 +662,9 @@ async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_d
     titles = [v["title"] for v in cfg["views"]]
     assert titles[0] == "Übersicht" and len(titles) == 1 + len(m.children), titles
     overview = json.dumps(cfg["views"][0])
-    assert "custom:eltern-portal-schulmanager-termine" in overview
+    assert "custom:eltern-portal-schulmanager-agenda" in overview
+    assert "custom:eltern-portal-schulmanager-termine" not in overview
+    assert "custom:eltern-portal-schulmanager-card" not in overview
     # rechte Spalte: Stundenplan je Kind statt der Schulmanager-Karte (seit 0.7.1)
     right = cfg["views"][0]["sections"][1]["cards"]
     plans = [c["child"] for c in right if c["type"] == "custom:eltern-portal-schulmanager-stundenplan"]
@@ -671,7 +673,7 @@ async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_d
     assert all(c["type"] != "entities" for c in right)
     assert "sensor.schule_erika_status" not in overview
     assert cfg["views"][1]["sections"][0]["cards"][0] == {
-        "type": "custom:eltern-portal-schulmanager-card", "child": "erika", "grid_options": {"columns": 12}
+        "type": "custom:eltern-portal-schulmanager-agenda", "child": "erika", "grid_options": {"columns": 12}
     }
     child_view = json.dumps(cfg["views"][1])
     assert "custom:eltern-portal-schulmanager-stundenplan" in child_view and '"child": "erika"' in child_view
@@ -692,7 +694,8 @@ async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_d
         await hass.async_block_till_done()
     m = entry.runtime_data
     cfg = await dashes["dashboard-schule"].async_load(False)
-    assert len(cfg["views"]) == 1 and "schulmanager-card" in json.dumps(cfg)
+    assert len(cfg["views"]) == 1 and "schulmanager-agenda" in json.dumps(cfg)
+    assert sum(c["type"] == "custom:eltern-portal-schulmanager-agenda" for section in cfg["views"][0]["sections"] for c in section["cards"]) == 1
 
     # „Nicht verwalten“ fasst nichts an
     hass.config_entries.async_update_entry(entry, options={**entry.options, "dashboard": "off"})

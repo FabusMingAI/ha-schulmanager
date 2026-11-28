@@ -122,7 +122,7 @@
   const theme = q.get("theme") || "light";
   document.documentElement.dataset.theme = theme;
   if (q.get("w")) document.documentElement.style.setProperty("--w", q.get("w") + "px");
-  const children = card === "termine" || card === "dashboard" || card === "tasks" ? [anna, max] : [anna];
+  const children = card === "termine" || card === "dashboard" || card === "tasks" || card === "agenda" ? [anna, max] : [anna];
 
   // Confirmed appointments are in the grid; offers await a parent's answer.
   anna.schedule_options = {messages: true, holidays: true};
@@ -222,8 +222,10 @@
     };
     if (card === "dashboard") {
       wrap.style.cssText = "display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start";
-      make("termine", {title:"Termine & Fristen"});
-      make("stundenplan", {child:"anna",title:"Stundenplan Anna",view:"week"});
+      make("agenda", {});
+      const plans=document.createElement('div');plans.style.cssText='display:grid;gap:16px;min-width:0';wrap.appendChild(plans);
+      make("stundenplan", {child:"anna",title:"Stundenplan Anna",view:"week"},plans);
+      make("stundenplan", {child:"max",title:"Stundenplan Max",view:"week"},plans);
       const footer = make("header", {});
       footer.style.gridColumn = "1 / -1";
     } else {

@@ -30,6 +30,7 @@ SHOTS = [
     ("stundenplan.png", "stundenplan", 380, "day"),
     ("stundenplan-woche.png", "stundenplan", 700, "week"),
     ("stundenplan-relevanz.png", "stundenplan", 540, "relevance"),
+    ("agenda.png", "agenda", 450, "none"),
     ("termine.png", "termine", 400, "expand"),
     ("task-dialog.png", "task", 390, "dialog"),
     ("item-dialog.png", "item", 390, "dialog"),

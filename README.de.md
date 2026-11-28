@@ -57,7 +57,7 @@ Aktionen für Automationen sind `eltern_portal_schulmanager.rescan_schedule`, `t
 
 ## Die Karten
 
-Die Integration lädt vier Karten automatisch und baut sie ins Dashboard „Schule“ ein. Eine separate Frontend-Installation ist nicht nötig. Seit 0.14.3 werden Karte und Icon über eigene statische Pfade der Integration ausgeliefert; die Dashboard-Ressource wird automatisch eingetragen. Die drei Inhaltskarten nehmen optional `child: <kind>` entgegen; ohne Angabe zeigen sie alle Kinder. Die Fußzeile zeigt den Abrufstatus der gesamten Integration.
+Die Integration lädt fünf Karten automatisch und baut sie ins Dashboard „Schule“ ein. Eine separate Frontend-Installation ist nicht nötig. Seit 0.14.3 werden Karte und Icon über eigene statische Pfade der Integration ausgeliefert; die Dashboard-Ressource wird automatisch eingetragen. Die vier Inhaltskarten nehmen optional `child: <kind>` entgegen; ohne Angabe zeigen sie alle Kinder. Die Fußzeile zeigt den Abrufstatus der gesamten Integration.
 
 ### Fußzeile – `custom:eltern-portal-schulmanager-header`
 
@@ -65,7 +65,21 @@ Die Integration lädt vier Karten automatisch und baut sie ins Dashboard „Schu
 
 Am Ende jeder erzeugten Dashboard-Ansicht stehen der aktuelle Datenstand, die Aktualisierungsfunktion, die installierte Version mit Release-Link und „⚙️ Einstellungen“. Der bisherige Kartentyp bleibt gültig. Option: `settings_path`.
 
-### Aufgaben & Mitteilungen – `custom:eltern-portal-schulmanager-card`
+### Gemeinsame Übersicht – `custom:eltern-portal-schulmanager-agenda`
+
+<p align="left"><img src="docs/images/agenda.png" width="360" alt="Aufgaben, Termine und Mitteilungen in einer gemeinsamen Liste"></p>
+
+Das Dashboard „Schule“ zeigt Aufgaben, Termine und Mitteilungen in einer kompakten Liste neben den Stundenplänen. Die Übersicht enthält alle Kinder; im Kinder-Reiter bleibt die Liste auf dieses Kind beschränkt. Große Begrüßungen und zusätzliche Beschreibungstexte entfallen.
+
+- Die kleine Zählerzeile ist klickbar: **offene Aufgaben**, **Termine** (nächste 14 Tage) und **ungelesene Mitteilungen** öffnen den jeweiligen Filter.
+- Filter **Alle / Aufgaben / Termine / Mitteilungen** und die Ansichten **Aktuell / Ungelesene Mitteilungen / Erledigt / Ausgeblendete Termine** wählen den Inhalt. Überfällige Aufgaben und Aufgaben ohne Frist bleiben sichtbar; **Spätere Einträge** erweitert den Zeitraum über zwei Wochen hinaus. Mitteilungen bleiben bis zum Erledigen in der aktuellen Liste, auch wenn ihr Empfangsdatum zurückliegt.
+- Aufgabenfristen erscheinen einmal als Aufgabe; ihre Kalenderkopie wird nicht als zweite Zeile angezeigt. Das Statussymbol erledigt eine Aufgabe oder öffnet sie wieder. Ein Klick auf den Text öffnet den bestehenden Detaildialog mit Kommentar, Frist, Quelle und PDF.
+- Mitteilungen öffnen Text, Anhänge und Aufgaben und werden dabei als gelesen markiert. Im Dialog lassen sich Status und Lesestatus ändern. Erledigte Mitteilungen und Aufgaben bleiben unter **Erledigt** erreichbar.
+- Termine klappen Details, Quelle und Kalenderlinks auf. **Termin ausblenden** verschiebt sie nach **Ausgeblendete Termine**; **Wieder anzeigen** holt sie zurück. Das verändert weder die Teilnahme noch den Kalender oder eine Aufgabenfrist.
+
+Option: `child: anna` für ein einzelnes Kind, sonst alle Kinder. Keine zusätzliche Ressource nötig. Unveränderte, automatisch erzeugte Dashboards aktualisieren sich nach dem Neustart. Von Hand angepasste Dashboards bleiben geschützt: Dort die neue Karte selbst hinzufügen oder bewusst `eltern_portal_schulmanager.rebuild_dashboard` ausführen (ersetzt das Dashboard durch die Standardansicht). Die bisherigen Karten bleiben für eigene Dashboards verfügbar.
+
+### Bisherige Aufgaben & Mitteilungen – `custom:eltern-portal-schulmanager-card`
 
 Zeigt pro Kind die Reiter **Aufgaben**, **Mitteilungen** und **Erledigt**.
 
@@ -197,7 +211,7 @@ Nicht übernommen: PDF- und Kalender-Links in Push-Nachrichten von vor dem Updat
    - **Nur Termine der eigenen Klasse** (Standard: an): blendet Einträge aus, die ausdrücklich nur andere Klassen oder Jahrgangsstufen nennen, z. B. „Schullandheim 5b+5c“ oder „Grundwissenstest Jgst. 10“. Termine ohne Klassenangabe bleiben sichtbar.
    - **Lehrkräfte im Stunden- und Vertretungsplan**: Standard *Kürzel und Name*, z. B. „Mü (Maria Müller)“; alternativ *Nur Name* oder *Nur Kürzel*.
    - **Sprachen der KI-Zusammenfassung**: Häkchen bei Deutsch, Englisch, Spanisch und/oder Katalanisch (bis zu 4, Standard Deutsch und Englisch). Jede Sprache wird ein eigener Reiter in der Zusammenfassung; die erste gewählte Sprache in der festen Reihenfolge Deutsch → Englisch → Spanisch → Katalanisch gilt für die Push-Zusammenfassung. Fehlt bei schon ausgewerteten Mitteilungen eine Sprache (auch nach dem Hinzufügen einer Sprache), übersetzt die KI im Hintergrund nur die Zusammenfassung – Aufgaben, Termine und Status bleiben unverändert. Ab 5 Übersetzungen kommt eine Benachrichtigung in Home Assistant beim Start (mit geschätzter Dauer) und am Ende; eine fehlgeschlagene Übersetzung wird nach 6 Stunden erneut versucht, höchstens dreimal.
-4. **Dashboard**: Die Integration legt das Dashboard **„Schule“** in der Seitenleiste selbst an – mit den Reitern **Übersicht** (links Termine & Fristen aller Kinder, rechts der Stundenplan mit Vertretungen je Kind, mit einer kompakten Fußzeile in jeder Ansicht für letzten Abruf, Version und Link „⚙️ Einstellungen“) und **einem Reiter pro Kind** (Aufgaben, Mitteilungen, Stundenplan mit Vertretungen, Termine), ideal fürs Handy. Unter **Konfigurieren → Einstellungen → Dashboard „Schule“** lässt sich auf *Eine Seite* oder *Nicht verwalten* umstellen. Von Hand geänderte Dashboards bleiben unangetastet (neu erzeugen mit der Aktion `eltern_portal_schulmanager.rebuild_dashboard`). Die YAML-Datei unter [`dashboard/`](dashboard/eltern_portal_schulmanager_dashboard.yaml) ist nur noch ein Beispiel für eigene Dashboards.
+4. **Dashboard**: Die Integration legt das Dashboard **„Schule“** in der Seitenleiste selbst an – mit den Reitern **Übersicht** (links Aufgaben, Termine und Mitteilungen aller Kinder in einer gemeinsamen Liste, rechts der Stundenplan mit Vertretungen je Kind, mit einer kompakten Fußzeile in jeder Ansicht für letzten Abruf, Version und Link „⚙️ Einstellungen“) und **einem Reiter pro Kind** (gemeinsame Liste dieses Kindes und Stundenplan mit Vertretungen), ideal fürs Handy. Unter **Konfigurieren → Einstellungen → Dashboard „Schule“** lässt sich auf *Eine Seite* oder *Nicht verwalten* umstellen. Von Hand geänderte Dashboards bleiben unangetastet (neu erzeugen mit der Aktion `eltern_portal_schulmanager.rebuild_dashboard`). Die YAML-Datei unter [`dashboard/`](dashboard/eltern_portal_schulmanager_dashboard.yaml) ist nur noch ein Beispiel für eigene Dashboards.
 
 Beim ersten Abruf werden die Mitteilungen der letzten 120 Tage übernommen. Mitteilungen der letzten 21 Tage, noch unbestätigte Briefe und Umfragen mit noch nicht abgelaufenem Enddatum werden ausgewertet und als ungelesen markiert, ältere Mitteilungen werden als gelesen ohne automatische Auswertung gespeichert. Es gibt einmalig einen kurzen Einrichtungs-Push statt einer Flut.
 
@@ -279,7 +293,7 @@ konfigurierten Server. **Im Portal öffnen** führt weiterhin ins externe Eltern
 
 Die Links verwenden das erzeugte Dashboard (`dashboard-schule`) und unterstützen
 Reiter und Einzelseite. Bei deaktivierter Dashboard-Verwaltung, geänderter URL,
-geänderten Ansichtspfaden oder entfernter Aufgaben-/Mitteilungskarte können sie
+geänderten Ansichtspfaden oder entfernter Aufgaben-/Mitteilungskarte bzw. gemeinsamer Übersicht können sie
 ihr Ziel nicht mehr erreichen. Bereits versendete Notifications behalten ihre
 alten Links; die Verbesserung gilt für neue Notifications nach Update und
 Neustart von Home Assistant. Für gelöschte Einträge erscheint ein Hinweis.

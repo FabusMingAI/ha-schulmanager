@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> The published version and its release notes are available on the latest release page. This README describes the development branch, including the timetable additions prepared for v0.15.0. Screenshots use fictional data and show the dashboard layout introduced in v0.14.5. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation and screenshots checked against **v0.17.0 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -29,17 +29,29 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 **Correction from v0.15.1.** Archive sources use a separate store exclusively for timetable extraction. Backfilling preserves existing messages, tasks, read state and comments. Identifiable historical imports from v0.15.0 and their untouched generated open tasks are reversibly quarantined. Original records are retained, along with user comments and completed tasks. Additional appointments appear at their time inside the week grid. From v0.15.2, compact appointments show an icon and at most two title lines, with longer titles truncated with an ellipsis. Selecting it opens the corresponding day with full details and editing actions.
 
 
-The timetable card shows appointments from messages and attachments in day and week views with source links. Clearly evidenced appointments are included automatically. Uncertain dates and elective offers appear as proposals requiring **Übernehmen**. Without AI, explicitly dated events become proposals. Weekly courses require an evidenced start and end and pause during the bundled holidays.
+The timetable card shows appointments from messages and attachments in day and week views with source links. Clearly evidenced appointments are included automatically. Uncertain dates and elective offers appear under **Relevanz bestätigen**, outside the timetable grid. Choose **Ja, relevant** to include an offer in the timetable and calendar, or **Nein, nicht relevant** to hide it. Exchange and language trip invitations require this answer even when their dates are certain: a class letter does not establish personal participation. These answers survive restarts and rescans. Without AI, explicitly dated events become proposals. Weekly courses require an evidenced start and end and pause during the bundled holidays.
+
+<p align="left"><img src="docs/images/stundenplan-relevanz.png" width="540" alt="Relevance confirmation for an optional exchange offer, with Ja, relevant and Nein, nicht relevant buttons"></p>
 
 The first start after upgrading fetches the entire available portal archive independently of the normal lookback setting. Appointment extraction runs in the background and resumes after restarts. Backfilling preserves tasks and read state and does not send old notifications. Normal lookback resumes afterwards. Only content still available from the portal can be fetched.
 
-**Einträge verwalten** lists proposals and hidden entries. **Entfernen**, **Serie entfernen** and **Wiederherstellen** apply per child and survive restarts and rescans. Optional timetable lessons can also be hidden. Message appointments and holidays can be switched off per child. Day and week navigation provide access to past dates. Time overlaps are indicated.
+**Einträge verwalten** lists hidden entries and older proposals. Upcoming proposals are shown directly above the timetable. **Wiederherstellen** brings a declined proposal back for another relevance check. **Entfernen**, **Serie entfernen** and **Wiederherstellen** apply per child and survive restarts and rescans. Optional timetable lessons can also be hidden. Message appointments and holidays can be switched off per child. Day and week navigation provide access to past dates. Time overlaps are indicated.
 
 Bavarian school holidays from summer 2024 through summer 2030 are bundled offline from the official holiday order. Regular lessons pause during displayed holidays. School-specific exceptions can be accommodated by hiding entries. Dates outside this range require an update. [Official holiday order](https://www.gesetze-bayern.de/Content/Document/BayVV_2230_1_1_0_K_13479/true)
 
 Progress includes pending checks, failures and messages with attachments lacking readable text. Stored PDFs are read in full and long texts in chunks. Image attachments require a suitable AI provider. If automatic downloads are disabled, existing text and files are checked. **Archiv erneut prüfen** fetches the available archive again and repeats extraction, including failed checks. The configured AI provider is also invoked for older messages.
 
 Automation actions are `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` with `child`, `event_id`, `action` (`hide`, `restore`, `confirm`), and `timetable_options` with `child`, `messages`, `holidays`.
+
+## Temporary lesson cancellations from messages (v0.17.0)
+
+<img src="docs/images/stundenplan-unterrichtsausfall.png" width="540" alt="Befristeter Unterrichtsausfall mit Zeitraum-Bestätigung">
+
+Original message and attachment text can now mark matching timetable lessons as cancelled for a limited period. For example, “Latin intensification in class 9d is paused until the Christmas holidays” cancels intensification only, through the day before the bundled holidays. Ordinary Latin and the original portal timetable remain unchanged. The day details show the source; **Unterrichtsänderung entfernen** and **Einträge verwalten → Wiederherstellen** allow corrections per child. A newer explicit resumption ends the cancellation.
+
+Detection uses conservative German wording and subject aliases, without additional AI calls. It checks available current-school-year messages, including read/completed and archived sources, without reopening tasks or sending historical notifications. Missing class, ambiguous wording, multiple subjects or an unknown period produce a proposal outside the timetable. Confirm the matching lessons and a bounded period before applying it; “until further notice” requires an end date. Unsupported wording may remain undetected. Disabling message entries also disables these overlays.
+
+For automation, `timetable_entry` accepts optional `start` and `end` (ISO dates) and `lesson_uids` when confirming a lesson change. Periods longer than one year and unrelated lesson IDs are rejected. Restoring an uncertain change clears its manually confirmed period and asks again.
 
 ## Features
 
@@ -59,7 +71,7 @@ Automation actions are `eltern_portal_schulmanager.rescan_schedule`, `timetable_
 
 ## The cards
 
-The integration loads four cards automatically and places them in the "Schule" dashboard; no separate frontend installation is needed. Since 0.14.3, the card and icon are served from the integration’s own static paths, and the dashboard resource is registered automatically. The three content cards accept an optional `child: <name>`; without it they show all children. The footer displays the integration-wide fetch status.
+The integration loads five cards automatically and places them in the "Schule" dashboard; no separate frontend installation is needed. Since 0.14.3, the card and icon are served from the integration’s own static paths, and the dashboard resource is registered automatically. The four content cards accept an optional `child: <name>`; without it they show all children. The footer displays the integration-wide fetch status.
 
 ### Footer – `custom:eltern-portal-schulmanager-header`
 
@@ -67,7 +79,22 @@ The integration loads four cards automatically and places them in the "Schule" d
 
 A compact footer at the end of every generated dashboard view shows the live fetch time, refresh button, installed version with release link and settings link. The existing card type remains valid. Option: `settings_path`.
 
-### Tasks & messages – `custom:eltern-portal-schulmanager-card`
+### Combined overview – `custom:eltern-portal-schulmanager-agenda`
+
+<p align="left"><img src="docs/images/agenda.png" width="360" alt="Tasks, appointments and messages in one list"></p>
+
+The generated "Schule" dashboard shows tasks, appointments and messages in one compact list. **Stundenplan** is the first tab before **Alle / Aufgaben / Termine / Mitteilungen** and switches directly to the timetables. The overview covers all children; each child's tab limits the list to that child. Large welcome headings and extra descriptions are omitted.
+
+- The small counter row is clickable: **offene Aufgaben** (open tasks), **Termine** (appointments in the next 14 days) and **ungelesene Mitteilungen** (unread messages) select their respective filters.
+- **Stundenplan** shows all children’s timetables in the family overview, or only the selected child’s plan on their tab. Filters remain visible for returning to the list. The selected week and day view survive tab switches and data updates. **Stundenplan** is the initial view whenever the card is opened or reloaded. A list filter chosen during use remains selected across data updates.
+- Filters **Alle / Aufgaben / Termine / Mitteilungen** and views **Aktuell / Ungelesene Mitteilungen / Erledigt / Ausgeblendete Termine** select the content. Overdue tasks and tasks without a deadline stay visible; **Spätere Einträge** extends the two-week horizon. Messages remain in the current list until completed, including messages received on earlier days.
+- A task deadline appears once as its task; its calendar copy is omitted from the list. Tap the status icon to complete/reopen the task, or its text to open the existing dialog with comments, due date, source and PDF.
+- Opening a message shows its text, attachments and tasks and marks it as read. The dialog can change status and read state. Completed messages and tasks remain available under **Erledigt**.
+- Appointments expand to details, source and calendar links. **Termin ausblenden** hides one under **Ausgeblendete Termine**; **Wieder anzeigen** restores it. This does not change participation, calendars or task deadlines.
+
+Option: `child: anna` for one child; omit it for all children. No extra resource is needed. Unmodified generated dashboards update after restart. Hand-edited dashboards remain protected: add the new card yourself or deliberately run `eltern_portal_schulmanager.rebuild_dashboard` (replaces the dashboard with the standard layout). The previous cards remain available for custom dashboards.
+
+### Previous tasks & messages – `custom:eltern-portal-schulmanager-card`
 
 Shows the tabs **Aufgaben** (tasks), **Mitteilungen** (messages) and **Erledigt** (done) per child.
 
@@ -103,7 +130,7 @@ Shows the tabs **Aufgaben** (tasks), **Mitteilungen** (messages) and **Erledigt*
 
 <p align="left"><sub>Screenshots show made-up demo data (`docs/screenshots/demo.html`, [regeneration instructions](docs/screenshots/README.md)).</sub></p>
 
-- Day view with times and rooms, switchable to the whole **week**. The week grid shows both start and end times. Gaps between lessons appear as subtle green break rows with their time range and duration in minutes, in both day and week views. In the morning it shows today; after the last lesson and at weekends it shows the next school day. With `view: week` the card starts in the week view; the "Schule" dashboard uses this for all timetables.
+- Day view with times and rooms, switchable to the whole **week**. The week grid shows both start and end times. Gaps between lessons appear as subtle green break rows with their time range and duration in minutes, in both day and week views. Adjacent days with the same break share one cell, including a Monday–Thursday break when Friday lessons end earlier. Appointments during a break retain their own day cell. In the morning it shows today; after the last lesson and at weekends it shows the next school day. With `view: week` the card starts in the week view; the "Schule" dashboard uses this for all timetables.
 - **Week navigation:** use ‹ / › to go back or forward one week and **Heute** to return to the starting week. The heading shows the calendar week and Monday–Friday dates; at weekends the starting week is the following week. The week-view legend can be expanded or collapsed.
 - The week view fits narrow cards (e.g. half a column or a phone) without horizontal scrolling: subjects are shortened there ("Mathe", "Engl.", "Reli/Eth", "SA" for exam).
 - Subjects are **written out** ("Biologie" instead of "B", "Mathematik (Intensivierung)" instead of "MInt", "Sport" instead of "Sm/Sw"); hover a subject to see the original abbreviation.
@@ -123,7 +150,7 @@ Shows the tabs **Aufgaben** (tasks), **Mitteilungen** (messages) and **Erledigt*
 ### HACS / Marketplace (recommended)
 
 1. On **Home Assistant 2026.11 or newer**, open **Settings → Marketplace**. On **2026.10 or older**, open **HACS**. Search for **Eltern Portal Manager Bavaria**.
-2. Install the integration and restart Home Assistant.
+2. Install the integration. Marketplace opens its setup flow directly; with HACS on older Home Assistant versions, restart and then add the integration under **Settings → Devices & services**. Updates still require a restart.
 
 The integration is included in the default catalog; adding a custom repository is no longer necessary. In HACS, check the country filter if the integration does not appear: this repository is listed for **Germany (DE)**.
 
@@ -137,7 +164,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 ## Releases and updates
 
-See the latest release page for the published version and release notes. Changes prepared for v0.15.0 are documented in the changelog. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.17.0** opens the combined overview on the **Stundenplan** tab by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 
@@ -192,7 +219,7 @@ Not carried over: PDF and calendar links in push notifications sent before the u
 1. **Settings → Devices & services → Add integration → Eltern Portal Manager Bavaria**
 2. Enter the school code (the part before `.eltern-portal.org`) – or simply paste the link from a portal notification e-mail – plus e-mail and password. Add more schools in the same dialog.
 3. **Configure → Settings** – grouped into collapsible sections (*KI & Sprachen*, *Benachrichtigungen & Erinnerungen*, *Termine & Klassen* open; *Sprachansagen*, *Abruf & Ablage*, *Dashboard* collapsed), every field with a short explanation: choose the AI Task entity, the phones for push notifications (`notify.mobile_app_…`), reminder days and times, optionally speakers or Assist satellites for announcements, **which portal appointments to show** (default: exams and tests; optionally also school appointments), **only appointments of the child's class** (default on: hides entries such as "Schullandheim 5b+5c" or "Jgst. 10" that name only other classes or grades), **how teachers are shown** in timetable and substitution plan (default *abbreviation and name*, e.g. "Mü (Maria Müller)"; or *name only*, or *abbreviation only*) and the **languages of the AI summary** (checkboxes for German, English, Spanish, Catalan, up to 4; default German and English; the first selected language in the fixed order German → English → Spanish → Catalan is used for push summaries). If an already analysed message lacks a language – also after you add one – the AI translates just the summary in the background; tasks, appointments and status stay untouched. With 5 or more translations you get a Home Assistant notification when they start (with an estimated duration) and when they are done; a failed translation is retried after 6 hours, up to 3 attempts.
-4. **Dashboard**: the integration creates the **"Schule"** dashboard in the sidebar by itself – tabs **Overview** (appointments & deadlines of all children on the left, each child's timetable with substitutions on the right, with a compact footer in every view for the last fetch, version and a "⚙️ Einstellungen" link) plus **one tab per child** (tasks & messages, timetable with substitutions, appointments), ideal on phones. Under **Configure → Settings → "Schule" dashboard** you can switch to *Single page* or *Do not manage*. Dashboards you change by hand are left alone (regenerate with the action `eltern_portal_schulmanager.rebuild_dashboard`). The YAML in [`dashboard/`](dashboard/eltern_portal_schulmanager_dashboard.yaml) is only an example for your own dashboards.
+4. **Dashboard**: the integration creates the **"Schule"** dashboard in the sidebar by itself – tabs **Overview** (a combined list for all children and a timetable tab, with a compact footer in every view for the last fetch, version and a "⚙️ Einstellungen" link) plus **one tab per child** (combined list and timetable tab for that child), ideal on phones. Under **Configure → Settings → "Schule" dashboard** you can switch to *Single page* or *Do not manage*. Dashboards you change by hand are left alone (regenerate with the action `eltern_portal_schulmanager.rebuild_dashboard`). The YAML in [`dashboard/`](dashboard/eltern_portal_schulmanager_dashboard.yaml) is only an example for your own dashboards.
 
 On the first run the last 120 days are imported; recent messages from the last 21 days, unconfirmed letters and surveys whose closing date has not passed are analysed and marked unread, older items are stored as read without automatic analysis. A single setup notification replaces individual notifications for the initial import.
 

@@ -15,3 +15,23 @@ Outage checks retain timetable/agenda content while showing connection, partial-
 Timetable navigation checks cover start/end times and missing end times, returning from lessons and appointments in a different week, restored keyboard focus and scroll position, sticky return-button visibility, and no horizontal overflow at desktop/mobile widths. Scroll restoration is checked for both document scrolling and a simulated Home Assistant dashboard scroll container inside a shadow root.
 
 Break checks cover 5/15/45-minute gaps, missing/invalid/overlapping/adjacent times, holidays, hidden lessons, appointments during breaks and after school, theme adaptation, and no horizontal overflow on desktop and mobile.
+
+Schedule checks cover relevance confirmation: unconfirmed offers stay outside the
+week grid, yes/no answers call the appropriate service, and hiding one offer does
+not confirm another. Break checks also cover Monday–Thursday shared cells when
+Friday school ends earlier and appointments splitting a shared range.
+
+Unified agenda checks cover three screen widths, family/child scope, compact
+keyboard-accessible shortcuts, message read/done states and dialogs, deadline
+deduplication, task complete/reopen, event archive/restore, later entries, calendar
+links, cached-data behavior on connection failure, HTML escaping and overflow.
+Notification checks run against both the legacy task card and the new agenda.
+
+Timetable-tab checks verify first position, keyboard switching, family/child scope,
+retained day/week selection and live changes, one data subscription, shortcuts
+returning to the list, and no horizontal overflow at all three widths.
+
+Default-tab regression checks reopen family/child cards and expect **Stundenplan**,
+while data refreshes preserve a selected **Alle** filter.
+
+Lesson-change checks cover precise lesson identity (including parallel regular Latin), source links, removal/restoration, required date confirmation, automatic expiry and desktop/mobile overflow. Backend tests additionally cover original versus AI text, class scope, archived/read sources, holidays, newer resumptions, persistence and service validation.

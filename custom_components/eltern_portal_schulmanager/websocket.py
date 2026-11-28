@@ -244,7 +244,7 @@ def ws_data(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
                                 for e in d["entries"]
                             ],
                         }
-                        for d in m.child_substitutions(key)
+                        for d in m.child_substitutions(key, include_past=True)
                     ],
                 },
             }

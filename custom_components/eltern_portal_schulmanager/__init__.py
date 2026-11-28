@@ -358,7 +358,8 @@ def _register_services(hass: HomeAssistant) -> None:
         await manager.async_refresh()
 
     async def timetable_entry(call: ServiceCall) -> None:
-        get_manager(hass).schedule_action(call.data[ATTR_CHILD], call.data["event_id"], call.data["action"])
+        get_manager(hass).schedule_action(call.data[ATTR_CHILD], call.data["event_id"], call.data["action"],
+                                          **{k: call.data[k] for k in ("start", "end", "lesson_uids") if k in call.data})
 
     async def timetable_options(call: ServiceCall) -> None:
         get_manager(hass).set_schedule_options(call.data[ATTR_CHILD], call.data["messages"], call.data["holidays"])
@@ -501,6 +502,8 @@ def _register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(DOMAIN, "timetable_entry", timetable_entry, schema=vol.Schema({
         vol.Required(ATTR_CHILD): cv.string, vol.Required("event_id"): cv.string,
         vol.Required("action"): vol.In(["hide", "restore", "confirm"]),
+        vol.Optional("start"): cv.string, vol.Optional("end"): cv.string,
+        vol.Optional("lesson_uids"): vol.All(cv.ensure_list, [cv.string]),
     }))
     hass.services.async_register(DOMAIN, "timetable_options", timetable_options, schema=vol.Schema({
         vol.Required(ATTR_CHILD): cv.string, vol.Required("messages"): cv.boolean,

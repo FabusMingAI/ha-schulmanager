@@ -20,7 +20,9 @@ or set `CHROMIUM_PATH`. Ensure an emoji font such as Noto Color Emoji is
 installed to avoid missing symbols. Alternatively, pass `--font-dir /path/to/fonts`
 containing `NotoColorEmoji.ttf` and, optionally, `roboto-latin-400-normal.woff2`
 and `roboto-latin-500-normal.woff2`. These fonts are embedded only while rendering;
-they are not committed. `--theme light` selects the light theme; dark is the default.
+they are not committed. On Linux, the generator also creates a temporary
+Fontconfig configuration/cache so small emoji in shadow-root text use the same
+font. It leaves the system font configuration unchanged. `--theme light` selects the light theme; dark is the default.
 
 The script regenerates every screenshot referenced by both READMEs, waits for
 card data and fonts, and fails on JavaScript page errors. Review each image before
@@ -30,6 +32,28 @@ committing. The isolated demo is also available interactively, for example:
 - `demo.html?card=stundenplan&view=week&theme=dark`
 - `demo.html?card=item&item=blackboard&theme=dark`
 
-The demo's version should track the integration manifest when preparing releases.
+The generator reads the displayed version from the integration manifest. The
+interactive demo has a fallback version that should track releases.
 Screenshots describe the checked-out code; the READMEs distinguish unreleased
 features from the published release.
+
+The v0.15.5 examples show 20/25-minute shared breaks and a 5-minute break
+shared by Monday–Thursday, an evening appointment in the week grid, and a
+separate relevance-confirmation image (`stundenplan-relevanz.png`). Use
+`demo.html?card=stundenplan&pending=1&theme=dark` to try the yes/no controls
+with fictional offers. The relevance image crops the card above the day buttons;
+it does not alter or simulate the runtime card layout.
+
+The v0.16.0 dashboard image shows the shipped unified agenda beside both
+children’s timetables. `agenda.png` shows the compact shortcuts and message
+filter. Use `demo.html?card=agenda&w=450&theme=dark` to inspect it directly.
+
+The v0.16.1 dashboard image selects the first **Stundenplan** tab in the real
+combined agenda and shows both embedded timetables. The standalone agenda image
+keeps **Alle** selected, demonstrating the list and the same switch controls.
+
+Since v0.16.2 the combined agenda defaults to **Stundenplan** without a demo
+override. The agenda list screenshot deliberately clicks **Alle**; live updates
+retain that user selection, while a new card starts with the timetable again.
+
+The v0.17.0 lesson-change image uses `demo.html?card=stundenplan&lessonchanges=1`. It shows fictional class 9d with cancelled Latin intensification, regular Latin and an uncertain mathematics period requiring confirmation. These illustrative overlays are fixed demo data; backend extraction and confirmation are covered by the integration and browser tests.

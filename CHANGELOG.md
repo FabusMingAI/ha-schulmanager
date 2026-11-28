@@ -5,6 +5,41 @@
 - Read homework from the class register (Klassenbuch, #53): new sensor `sensor.schule_<child>_hausaufgaben` with the open assignments and their due dates, homework in the child's calendar on the due date, and the event `eltern_portal_schulmanager_new_homework` for new entries. Each fetch reads the next 7 days (homework entered ahead), today and the past week, the first fetch the past 30 days; days older than yesterday only once.
 - Hausaufgaben aus dem Klassenbuch lesen (#53): neuer Sensor `sensor.schule_<kind>_hausaufgaben` mit den offenen Hausaufgaben und ihren Fälligkeiten, Hausaufgaben im Kalender des Kindes am Fälligkeitstag und das Ereignis `eltern_portal_schulmanager_new_homework` für neue Einträge. Jeder Abruf liest die nächsten 7 Tage (vorab eingetragene Hausaufgaben), heute und die letzte Woche, der erste die letzten 30 Tage; Tage vor gestern nur einmal.
 
+## 0.17.0 – 2026-11-28
+
+- Derive temporary lesson cancellations from original messages and attachments, scoped by child, class, subject and period. Keep intensification separate from regular lessons, preserve the portal timetable, show source links and support removal/restoration and newer resumptions. Require lesson/date confirmation for ambiguous proposals. Add service validation and desktop/mobile regression coverage.
+- Befristeten Unterrichtsausfall aus Originalmitteilungen und Anhängen je Kind, Klasse, Fach und Zeitraum ableiten. Intensivierung von regulärem Unterricht trennen, Portal-Stundenplan erhalten, Quellen verlinken und Entfernen/Wiederherstellen sowie neuere Wiederaufnahmen berücksichtigen. Unklare Vorschläge erst nach Stunden-/Zeitraumbestätigung übernehmen; Service-Validierung und Desktop-/Mobiltests ergänzen.
+
+## 0.16.2 – 2026-11-28
+
+- Open the combined agenda on **Stundenplan** by default for both family and child views. Reopening/reloading starts with the timetable; normal data updates preserve a deliberately selected list filter.
+- Die gemeinsame Übersicht für Familien und einzelne Kinder standardmäßig mit **Stundenplan** öffnen. Erneutes Öffnen/Neuladen startet im Stundenplan; normale Datenaktualisierungen behalten einen bewusst gewählten Listenfilter bei.
+
+## 0.16.1 – 2026-11-28
+
+- Add **Stundenplan** as the first tab in the combined agenda. Switch between family/child timetables and the list without losing week/day selection. Reuse the agenda’s live subscription; compact counters return directly to their list filter. Generated dashboards use the full-width card without duplicate timetable sections.
+- **Stundenplan** als ersten Reiter der gemeinsamen Übersicht ergänzen. Zwischen Familien-/Kinderplänen und Liste wechseln, ohne gewählte Woche oder Tagesansicht zu verlieren. Die bestehende Datenaktualisierung mitnutzen; kompakte Zähler öffnen wieder den passenden Listenfilter. Erzeugte Dashboards nutzen die breite Karte ohne zusätzliche doppelte Stundenplanbereiche.
+
+## 0.16.0 – 2026-11-28
+
+- Combine tasks, appointments and messages in the new `custom:eltern-portal-schulmanager-agenda` card. Add compact clickable counters, child-scoped filters, unread/completed/hidden views and deadline deduplication. Keep existing detail dialogs, services, calendar links and notification links.
+- Aufgaben, Termine und Mitteilungen in der neuen Karte `custom:eltern-portal-schulmanager-agenda` zusammenführen: kompakte klickbare Zähler, Filter je Kind, ungelesene/erledigte/ausgeblendete Einträge und Aufgabenfristen ohne Kalender-Doubletten. Detaildialoge, Aktionen, Kalenderlinks und Benachrichtigungslinks bleiben nutzbar.
+- Use the combined list beside the timetables in generated overview, child and single-page dashboards. Remove redundant headings and descriptions, preserve hand-edited dashboards and retain the previous standalone cards. Refresh English/German documentation, YAML and fictional two-child screenshots.
+- Die gemeinsame Liste in automatisch erzeugter Übersicht, Kinder-Reitern und Einseiten-Dashboard neben den Stundenplänen einsetzen. Zusätzliche Überschriften und Beschreibungen entfernen, eigene Dashboards schützen und bisherige Karten beibehalten. Deutsche/englische Dokumentation, YAML und erfundene Zwei-Kinder-Screenshots aktualisieren.
+
+## 0.15.5 – 2026-11-28
+
+- Refresh English/German documentation and fictional screenshots for v0.15.5, including relevance confirmation, shared breaks, return navigation and current verification results. Clarify Marketplace first installation versus updates.
+- Deutsche und englische Dokumentation sowie Demo-Screenshots auf v0.15.5 aktualisieren: Relevanz-Abfrage, verbundene Pausen, Rücknavigation und aktuelle Prüfergebnisse. Marketplace-Erstinstallation und Updates unterscheiden.
+
+## 0.15.4 – 2026-11-28
+
+- Ask parents whether proposed message appointments are relevant before putting them in the timetable. Exchange and language trip invitations, including already stored entries, require an explicit answer. Keep confirmations and dismissals across rescans and restarts.
+- Bei Terminvorschlägen aus Mitteilungen mit „Ja, relevant“ / „Nein, nicht relevant“ nachfragen, bevor sie im Stundenplan erscheinen. Austausch- und Sprachenfahrt-Angebote benötigen auch bei bereits gespeicherten Terminen eine ausdrückliche Entscheidung. Antworten bleiben nach erneuter Archivprüfung und Neustart erhalten.
+
+- Merge adjacent days with identical timetable breaks, including a Monday–Thursday break when Friday lessons end earlier. Appointments and days without a break retain their own cells.
+- Benachbarte Tage mit gleichen Pausen verbinden, auch bei einer Pause von Montag bis Donnerstag und früherem Unterrichtsende am Freitag. Termine und Tage ohne Pause behalten ihre eigenen Zellen.
+
 ## 0.15.3 – 2026-11-23
 
 - Display gaps between lessons as subtle, theme-aware green break rows with time ranges and durations in minutes in day and week views. Longer breaks get more space. Keep additional appointments visible during breaks and omit break labels on holidays or days without adjacent lessons.

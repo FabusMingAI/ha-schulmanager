@@ -176,6 +176,8 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 ## Releases and updates
 
+**v0.18.1** fixes long dashboard loads and stalls when switching between children. Temporary lesson-change analysis reuses unchanged original evidence in a cache limited to eight entries. Source edits, timetable changes, class changes and date changes automatically trigger a fresh calculation. Task completion and timetable contents are preserved. Restart Home Assistant after updating. [Performance details and verification](docs/DASHBOARD_PERFORMANCE.md).
+
 **v0.18.0** adds optional class-register homework as persistent, completable tasks, with a separate configurable fetch interval. Enable it under the integration options → **Abruf**. The combined overview continues to open on **Stundenplan** by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.

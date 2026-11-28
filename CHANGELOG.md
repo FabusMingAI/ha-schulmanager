@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.18.1 – 2026-11-28
+
+- Speed up dashboard loading and switching between children by reusing unchanged lesson-change evidence and avoiding subject scans for unrelated archive paragraphs. Invalidate cached evidence on message edits, timetable/class changes and date changes; keep returned results isolated.
+- Laden und Wechsel zwischen Kindern beschleunigen: unveränderte Ausfallhinweise wiederverwenden und fachbezogene Suche in irrelevanten Archivabsätzen vermeiden. Änderungen an Mitteilungen, Stundenplan, Klasse und Datum berücksichtigen; zurückgegebene Daten unabhängig halten.
+
 ## 0.18.0 – 2026-11-28
 
 - Import class-register homework as persistent, completable tasks with source links and deduplicated calendar deadlines. Preserve long-term/overdue tasks, comments and completion across text/date corrections. Recheck older sources at an opt-in configurable interval; preserve data on invalid pages and failures. Enable it under integration options → Abruf (disabled by default, 180-minute interval). Includes the original Klassenbuch parser/sensor contribution from #54 and additional backend/browser regression tests.

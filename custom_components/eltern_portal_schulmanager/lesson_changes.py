@@ -5,7 +5,10 @@ AI summaries and senders are deliberately not evidence for a cancellation.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from datetime import date, timedelta
+from functools import lru_cache
+import json
 import re
 from typing import Any
 
@@ -22,6 +25,7 @@ _SUBJECTS = {
 }
 _DATE = r"(\d{1,2})\.(\d{1,2})\.(\d{4})?"
 _CANCEL = re.compile(r"\b(?:pausiert|ausgesetzt|entfällt|entfallen|ausfallen)\b|\bfällt\b.{0,100}\baus\b|\b(?:findet|finden)\b.{0,100}\bnicht\s+statt\b", re.I)
+_NO_SUBJECT = re.compile(r"\bkein(?:e|en|er)?\s+", re.I)
 _RESUME = re.compile(r"\b(?:wieder\s+(?:statt|aufgenommen)|wiederaufgenommen)\b", re.I)
 _UNCERTAIN = re.compile(r"\b(?:vielleicht|möglicherweise|eventuell|voraussichtlich|könnte|könnten|falls|ob)\b|\?", re.I)
 
@@ -79,9 +83,35 @@ def _period(text: str, sent: date, resume: bool) -> tuple[str, str | None, bool]
 
 def lesson_changes(items: list[dict[str, Any]], lessons: list[dict[str, Any]],
                    classname: str, today: date) -> list[dict[str, Any]]:
+    """Reuse unchanged source evidence; callers receive independent results.
+
+    Key the cache by actual content, not just message IDs or portal versions:
+    edits, timetable changes, class changes and the date must all take effect.
+    """
+    sources = [{key: item.get(key) for key in ("uid", "sent", "title", "body", "text", "url")}
+               for item in items]
+    return deepcopy(_cached_lesson_changes(
+        json.dumps(sources, sort_keys=True), json.dumps(lessons, sort_keys=True), classname, today,
+    ))
+
+
+@lru_cache(maxsize=8)
+def _cached_lesson_changes(sources: str, timetable: str, classname: str, today: date) -> list[dict[str, Any]]:
+    return _extract_lesson_changes(json.loads(sources), json.loads(timetable), classname, today)
+
+
+def _extract_lesson_changes(items: list[dict[str, Any]], lessons: list[dict[str, Any]],
+                            classname: str, today: date) -> list[dict[str, Any]]:
     """Extract current-school-year directives; ambiguous details stay proposals."""
     year = today.year if today.month >= 8 else today.year - 1
     subjects = {subject_key(l.get("subject") or "") for l in lessons}
+    # Compile each subject once, rather than for every paragraph in the archive.
+    patterns = {}
+    for key, intensive in subjects:
+        names = _SUBJECTS.get(key, re.escape(key) if len(key) >= 3 else r"(?!)")
+        base = rf"(?:{names})"
+        int_pattern = rf"\b{base}[\s-]*(?:intensivierung\w*|int\b)|\bintensivierung\w*(?:\s+(?:in|im\s+Fach))?[\s-]+{base}\b|\b{re.escape(key)}Int\b"
+        patterns[(key, intensive)] = re.compile(int_pattern if intensive else rf"\b{base}(?:unterricht)?\b", re.I)
     out = []
     for item in items:
         try:
@@ -99,20 +129,19 @@ def lesson_changes(items: list[dict[str, Any]], lessons: list[dict[str, Any]],
         paragraphs.append(item.get("title") or "")
         seen = set()
         for paragraph in paragraphs:
-            matched = set()
-            for key, intensive in subjects:
-                names = _SUBJECTS.get(key, re.escape(key) if len(key) >= 3 else r"(?!)")
-                base = rf"(?:{names})"
-                int_pattern = rf"\b{base}[\s-]*(?:intensivierung\w*|int\b)|\bintensivierung\w*(?:\s+(?:in|im\s+Fach))?[\s-]+{base}\b|\b{re.escape(key)}Int\b"
-                if re.search(int_pattern if intensive else rf"\b{base}(?:unterricht)?\b", paragraph, re.I):
-                    matched.add((key, intensive))
+            # Most archive paragraphs contain no timetable directive at all.
+            # Test this before matching every subject against each paragraph.
+            resume = bool(_RESUME.search(paragraph))
+            cancelled = bool(_CANCEL.search(paragraph))
+            if not resume and not cancelled and not _NO_SUBJECT.search(paragraph):
+                continue
+            matched = {subject for subject, pattern in patterns.items() if pattern.search(paragraph)}
             # 'Latein-Intensivierung' must never cancel ordinary Latein as well.
             matched = {s for s in matched if s[1] or (s[0], True) not in matched}
             if not matched:
                 continue
-            resume = bool(_RESUME.search(paragraph))
             no_subject = any(re.search(rf"\bkein(?:e|en|er)?\s+(?:{_SUBJECTS.get(key, re.escape(key))})", paragraph, re.I) for key, _i in matched)
-            if not resume and not _CANCEL.search(paragraph) and not no_subject:
+            if not resume and not cancelled and not no_subject:
                 continue
             if re.search(r"\bnicht\s+(?:pausiert|ausgesetzt|entfällt|entfallen)|\bentfällt\s+nicht|\bkeinesfalls\b", paragraph, re.I):
                 continue

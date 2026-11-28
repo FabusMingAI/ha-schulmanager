@@ -187,3 +187,67 @@ async def test_service_confirms_with_validated_period_and_selected_lessons(hass,
         assert next(e for e in m.schedule_entries("anna") if e["uid"] == change["uid"])["status"] == "confirmed"
         assert len(m.substitution_plan("anna")["days"]) == 3
     await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_archive_cache_reuses_evidence_and_invalidates_content_without_version_change():
+    from custom_components.eltern_portal_schulmanager import lesson_changes as module
+
+    module._cached_lesson_changes.cache_clear()
+    item = letter()
+    with patch.object(module, '_extract_lesson_changes', wraps=module._extract_lesson_changes) as scan:
+        original = extract(item)
+        changed_view = extract(deepcopy(item))
+        changed_view[0]['lesson_uids'].clear()
+        changed_view[0]['status'] = 'cancelled'
+        assert extract(item) == original
+        assert scan.call_count == 1
+        # A portal edit may retain its ID/version. Actual evidence is the key.
+        item['body'] = 'Latein Intensivierung in der 9d entfällt bis 18.12.'
+        assert extract(item)[0]['end'] == '2026-12-18'
+        assert scan.call_count == 2
+        assert not extract(item, classname='6a')
+        assert scan.call_count == 3
+        assert not extract(item, plan=[])
+        assert scan.call_count == 4
+        extract(item, today=date(2026, 11, 29))
+        assert scan.call_count == 5
+    module._cached_lesson_changes.cache_clear()
+
+
+@pytest.mark.parametrize('field,value', [
+    ('title', 'Keine Latein-Intensivierung in der 9d bis 18.12.'),
+    ('text', 'Latein Intensivierung in der 9d entfällt bis 18.12.'),
+    ('sent', '2025-11-28T17:24:00'),
+    ('url', 'https://example.org/corrected-letter'),
+    ('uid', 'corrected-source'),
+])
+def test_archive_cache_invalidates_each_source_field(field, value):
+    from custom_components.eltern_portal_schulmanager import lesson_changes as module
+
+    module._cached_lesson_changes.cache_clear()
+    item = letter()
+    extract(item)
+    with patch.object(module, '_extract_lesson_changes', wraps=module._extract_lesson_changes) as scan:
+        item[field] = value
+        assert extract(item) == module._extract_lesson_changes([item], PLAN, '9d', TODAY)
+        assert scan.call_count == 2  # cached API plus the uncached reference
+    module._cached_lesson_changes.cache_clear()
+
+
+def test_large_archive_reuses_results_and_cache_is_bounded():
+    from custom_components.eltern_portal_schulmanager import lesson_changes as module
+
+    module._cached_lesson_changes.cache_clear()
+    archive = [letter('Informationen zum Schulfest. Bitte Trinkflasche mitbringen.\n' * 30,
+                      title='Information', uid=f'archive-{n}') for n in range(266)]
+    archive.append(letter())
+    with patch.object(module, '_extract_lesson_changes', wraps=module._extract_lesson_changes) as scan:
+        expected = lesson_changes(archive, PLAN, '9d', TODAY)
+        assert expected == extract()
+        for _ in range(10):
+            assert lesson_changes(deepcopy(archive), deepcopy(PLAN), '9d', TODAY) == expected
+        assert scan.call_count == 2  # one archive and one single-message reference
+    for n in range(12):
+        extract(letter(uid=f'cache-bound-{n}'))
+    assert module._cached_lesson_changes.cache_info().currsize == 8
+    module._cached_lesson_changes.cache_clear()

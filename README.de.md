@@ -172,6 +172,8 @@ Das Quellcode-Archiv des [neuesten Releases](https://github.com/FabusMingAI/ha-s
 
 ## Releases und Updates
 
+**v0.18.1** behebt lange Ladezeiten und Hänger beim Wechsel zwischen Kindern. Die Auswertung befristeter Unterrichtsänderungen verwendet unveränderte Originalmitteilungen erneut. Der auf acht Einträge begrenzte Speicher wird bei Änderungen an Quellen, Stundenplan, Klasse oder Datum automatisch neu berechnet. Erledigt-Status und Stundenpläne bleiben erhalten. Nach dem Update Home Assistant neu starten. [Technische Details und Prüfung](docs/DASHBOARD_PERFORMANCE.md).
+
 **v0.18.0** ergänzt optionale Klassenbuch-Hausaufgaben als dauerhaft abhaktbare Aufgaben mit eigenem Abrufintervall. Einschalten unter Integrationsoptionen → **Abruf**. Die gemeinsame Übersicht öffnet weiterhin standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Seit v0.14.8 enthält die Integration die technische Bronze-/Silber-Selbsteinschätzung mit Verbindungsprüfung bei der Einrichtung, erneuter Anmeldung, Zugangsdatenänderung, Verfügbarkeitsanzeige, erneut zustellbaren Erinnerungen, datensparsamer Diagnose und verbindlicher Testabdeckung. Die Integration hat weiterhin die Einstufung Custom.

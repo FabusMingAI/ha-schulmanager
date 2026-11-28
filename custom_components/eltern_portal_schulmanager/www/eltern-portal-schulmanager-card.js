@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.16.0";
+  const VERSION = "0.16.1";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -1826,6 +1826,19 @@
   // 0.10.0 hieß die Kopfzeile „…-heute“ – Name bleibt für bestehende Dashboards gültig
   class SchulmanagerHeuteCard extends SchulmanagerHeaderCard {}
 
+  // Reuse the timetable UI and the agenda's single data subscription. Preserve
+  // day/week selection across tab switches without starting a second poller.
+  class SchulmanagerAgendaPlan extends SchulmanagerStundenplanCard {
+    _subscribe() {}
+    async _load(refreshDialog) { return this._agenda?._load(refreshDialog); }
+    updateFromAgenda(agenda, child) {
+      this._agenda = agenda;
+      this._hass = agenda._hass;
+      this._data = {...agenda._data, children: [child]};
+      this._render();
+    }
+  }
+
   const SchulmanagerAgendaCard = (() => {
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const shortDate = day => day ? `${day.slice(8,10)}.${day.slice(5,7)}.` : '';
@@ -1834,6 +1847,7 @@
     const taskIcons={zahlung:'mdi:cash',unterschrift:'mdi:draw',mitbringen:'mdi:bag-personal',rueckmeldung:'mdi:reply',lesen:'mdi:book-open-page-variant'};
     const eventIcons={schulaufgabe:'mdi:pencil-box-outline',test:'mdi:pencil-outline',portal:'mdi:school-outline',krank:'mdi:emoticon-sick-outline',vertretung:'mdi:swap-horizontal',entfall:'mdi:calendar-remove',raum:'mdi:door-open'};
     const css = `
+      :host{container-type:inline-size}.ag-plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}.ag-plans.single{grid-template-columns:1fr}.ag-plan{min-width:0}.ag-plan h2{font-size:17px;margin:0 0 10px}.ag-tools [hidden]{display:none!important}@container (max-width:720px){.ag-plans{grid-template-columns:1fr}}
       .ag-shortcuts{display:flex;flex-wrap:wrap;gap:0 14px;padding:0 16px 4px}.ag-shortcuts button{min-height:44px;padding:4px 0;border:0;background:none;color:var(--secondary-text-color);font:inherit;font-size:12px;cursor:pointer}.ag-shortcuts strong{color:var(--primary-text-color);font-weight:600}.ag-shortcuts button:hover{color:var(--primary-color)}
       .ag-summary{color:var(--secondary-text-color);margin-top:5px;font-size:.88em}
       .ag-tools{padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ag-tools select{font:inherit;font-size:.88em;max-width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}
@@ -1871,6 +1885,7 @@
         const today=this._data?.today || new Date().toLocaleDateString('sv-SE');
         const view=this._agendaView || 'upcoming';
         const filter=this._agendaFilter || 'all';
+        const timetable=filter==='timetable';
         const all=this._data?this._entries():[];
         const isTask=e=>e.kind==='task'||e.kind==='deadline';
         const ended=e=>(e.until||e.date||today)<today;
@@ -1903,19 +1918,29 @@
         if(this._error) html+=`<div class="ag-empty" role="alert">Daten konnten nicht aktualisiert werden: ${esc(this._error)}</div>`;
         if(!this._data) html+='<div class="ag-empty">Lade …</div>';
         else {
-          html+=`<div class="ag-tools"><div class="ag-filters" role="group" aria-label="Einträge filtern">${[['all','Alle'],['tasks','Aufgaben'],['events','Termine'],['messages','Mitteilungen']].map(([key,text])=>`<button class="ag-pill ${filter===key?'on':''}" data-ag-filter="${key}" aria-pressed="${filter===key}">${text} (${counts[key]})</button>`).join('')}</div><label><span class="ag-summary">Ansicht </span><select aria-label="Ansicht" data-ag-view>${[['upcoming','Aktuell'],['unread','Ungelesene Mitteilungen'],['done','Erledigt'],['hidden','Ausgeblendete Termine']].map(([key,text])=>`<option value="${key}" ${view===key?'selected':''}>${text}</option>`).join('')}</select></label></div>`;
-          if(!selected.length) html+=`<div class="ag-empty">${view==='done'?'Noch nichts erledigt.':view==='unread'?'Keine ungelesenen Mitteilungen.':view==='hidden'?'Keine ausgeblendeten Termine.':'Hier steht gerade nichts an.'}</div>`;
-          for(const [key,group] of sorted) {
+          html+=`<div class="ag-tools"><div class="ag-filters" role="group" aria-label="Einträge filtern">${[['timetable','Stundenplan'],['all','Alle'],['tasks','Aufgaben'],['events','Termine'],['messages','Mitteilungen']].map(([key,text])=>`<button class="ag-pill ${filter===key?'on':''}" data-ag-filter="${key}" aria-pressed="${filter===key}">${text}${key==='timetable'?'':` (${counts[key]})`}</button>`).join('')}</div><label${timetable?' hidden':''}><span class="ag-summary">Ansicht </span><select aria-label="Ansicht" data-ag-view>${[['upcoming','Aktuell'],['unread','Ungelesene Mitteilungen'],['done','Erledigt'],['hidden','Ausgeblendete Termine']].map(([key,text])=>`<option value="${key}" ${view===key?'selected':''}>${text}</option>`).join('')}</select></label></div>`;
+          if(!timetable&&!selected.length) html+=`<div class="ag-empty">${view==='done'?'Noch nichts erledigt.':view==='unread'?'Keine ungelesenen Mitteilungen.':view==='hidden'?'Keine ausgeblendeten Termine.':'Hier steht gerade nichts an.'}</div>`;
+          for(const [key,group] of timetable?[]:sorted) {
             group.list.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))||(a.task?.title||a.title).localeCompare(b.task?.title||b.title));
             html+=`<section class="ag-group" data-group="${esc(key)}"><h2 class="ag-heading">${esc(group.title)} <span>(${group.list.length})</span></h2>${group.list.map(e=>e.kind==='task'?this._taskRow(e,today):e.kind==='message'?this._messageRow(e):this._eventRow(e,today)).join('')}</section>`;
           }
-          if(view==='upcoming') html+=`<div class="ag-more"><button class="ag-pill" data-ag-dates>${this._agendaAllDates?'Nächste 2 Wochen':'Spätere Einträge'+(later.length?` (${later.length})`:'')}</button></div>`;
+          if(!timetable&&view==='upcoming') html+=`<div class="ag-more"><button class="ag-pill" data-ag-dates>${this._agendaAllDates?'Nächste 2 Wochen':'Spätere Einträge'+(later.length?` (${later.length})`:'')}</button></div>`;
         }
         html+='</ha-card>';
+        const children=(this._data?.children||[]).filter(c=>!this._config.child||c.key===this._config.child);
+        if(timetable)html+=`<div class="ag-plans${children.length===1?' single':''}">${children.map(c=>`<section class="ag-plan"><h2>Stundenplan ${esc(c.name)}${c.classname?' · '+esc(c.classname):''}</h2><div data-ag-plan="${esc(c.key)}"></div></section>`).join('')}</div>`;
         const root=this._setContent(html);
+        this._planCards ||= new Map();
+        for(const key of this._planCards.keys())if(!children.some(c=>c.key===key))this._planCards.delete(key);
+        if(timetable)for(const child of children){
+          let plan=this._planCards.get(child.key);
+          if(!plan){plan=document.createElement('eltern-portal-schulmanager-agenda-plan');plan.setConfig({child:child.key,view:'week'});this._planCards.set(child.key,plan);}
+          const target=[...root.querySelectorAll('[data-ag-plan]')].find(el=>el.dataset.agPlan===child.key);
+          target.appendChild(plan);plan.updateFromAgenda(this,child);
+        }
         this._bindToggles(root,()=>this._render());
         root.querySelectorAll('[data-ag-shortcut]').forEach(el=>el.onclick=()=>{const key=el.dataset.agShortcut;this._agendaView=key==='unread'?'unread':'upcoming';this._agendaFilter=key==='unread'?'messages':key;this._agendaAllDates=false;this._render();const target=this.shadowRoot.querySelector('[data-ag-filter].on');target?.focus({preventScroll:true});});
-        root.querySelectorAll('[data-ag-filter]').forEach(el=>el.onclick=()=>{this._agendaFilter=el.dataset.agFilter;this._render();});
+        root.querySelectorAll('[data-ag-filter]').forEach(el=>el.onclick=()=>{this._agendaFilter=el.dataset.agFilter;this._render();this.shadowRoot.querySelector('[data-ag-filter].on')?.focus({preventScroll:true});});
         root.querySelector('[data-ag-view]')?.addEventListener('change',e=>{this._agendaView=e.target.value;this._agendaFilter='all';this._render();});
         root.querySelector('[data-ag-dates]')?.addEventListener('click',()=>{this._agendaAllDates=!this._agendaAllDates;this._render();});
         root.querySelectorAll('[data-item]').forEach(el=>el.onclick=()=>this._openItem(el.dataset.item));
@@ -1960,6 +1985,7 @@
   define(`${P}-termine`, SchulmanagerTermineCard, `${NAME}: Termine`, "Termine, Fristen und Vertretungen mit KI-Kurzbeschreibung und Legende.");
   define(`${P}-header`, SchulmanagerHeaderCard, `${NAME}: Kopfzeile`, "Titel mit letztem Abruf aus dem Eltern-Portal, Version und Link zu den Einstellungen.");
   define(`${P}-heute`, SchulmanagerHeuteCard, "", "", false);
+  define(`${P}-agenda-plan`, SchulmanagerAgendaPlan, "", "", false);
   define(`${P}-stundenplan`, SchulmanagerStundenplanCard, `${NAME}: Stundenplan`, "Stundenplan mit Vertretungen und Ausfällen.");
   console.info(`%c ELTERN-PORTAL-SCHULMANAGER-CARD %c ${VERSION} `, "background:#03a9f4;color:#fff", "");
 })();

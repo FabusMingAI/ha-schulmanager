@@ -47,3 +47,7 @@ it does not alter or simulate the runtime card layout.
 The v0.16.0 dashboard image shows the shipped unified agenda beside both
 children’s timetables. `agenda.png` shows the compact shortcuts and message
 filter. Use `demo.html?card=agenda&w=450&theme=dark` to inspect it directly.
+
+The v0.16.1 dashboard image selects the first **Stundenplan** tab in the real
+combined agenda and shows both embedded timetables. The standalone agenda image
+keeps **Alle** selected, demonstrating the list and the same switch controls.

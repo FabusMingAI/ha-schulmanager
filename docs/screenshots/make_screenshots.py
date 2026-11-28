@@ -92,7 +92,7 @@ def main() -> None:
                 page.set_viewport_size({"width": width, "height": 844})
             if card == "dashboard":
                 page.locator("eltern-portal-schulmanager-header").get_by_role("button", name="Portale jetzt abrufen").wait_for()
-                page.locator("eltern-portal-schulmanager-stundenplan [data-lesson]").first.wait_for()
+                page.locator("eltern-portal-schulmanager-agenda-plan [data-lesson]").first.wait_for()
                 page.evaluate("document.fonts.ready")
                 page.wait_for_timeout(300)
                 assert not errors, errors

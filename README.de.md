@@ -41,6 +41,14 @@ Der Fortschritt zeigt ausstehende Prüfungen, Fehler und Mitteilungen mit Anhän
 
 Aktionen für Automationen sind `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` mit `child`, `event_id`, `action` (`hide`, `restore`, `confirm`) und `timetable_options` mit `child`, `messages`, `holidays`.
 
+## Befristeter Unterrichtsausfall aus Mitteilungen (Entwicklungsstand)
+
+Originaltexte von Mitteilungen und Anhängen können passende Stunden befristet als entfallen markieren. Beispiel: „Die Lateinintensivierung in der 9d wird bis zu den Weihnachtsferien pausiert“ betrifft nur die Intensivierung, bis zum Tag vor den hinterlegten Ferien. Reguläres Latein und der ursprüngliche Portal-Stundenplan bleiben erhalten. Die Tagesdetails zeigen die Quelle; **Unterrichtsänderung entfernen** und **Einträge verwalten → Wiederherstellen** erlauben Korrekturen je Kind. Eine neuere ausdrückliche Wiederaufnahme beendet den Ausfall.
+
+Die Erkennung prüft konservativ deutsche Formulierungen und Fachkürzel ohne zusätzliche KI-Aufrufe. Sie berücksichtigt vorhandene Mitteilungen des laufenden Schuljahres einschließlich gelesener, erledigter und archivierter Quellen, ohne Aufgaben wieder zu öffnen oder historische Benachrichtigungen auszulösen. Fehlende Klassenangabe, unklare Formulierungen, mehrere Fächer oder ein unbekannter Zeitraum führen zu einem Vorschlag außerhalb des Plans. Vor der Übernahme müssen passende Stunden und ein begrenzter Zeitraum bestätigt werden; „bis auf Weiteres“ benötigt ein Enddatum. Nicht unterstützte Formulierungen können unerkannt bleiben. Das Ausschalten von Mitteilungseinträgen deaktiviert auch diese Überlagerungen.
+
+Für Automationen akzeptiert `timetable_entry` beim Bestätigen einer Unterrichtsänderung optional `start` und `end` (ISO-Daten) sowie `lesson_uids`. Zeiträume über einem Jahr und unpassende Stunden-IDs werden abgelehnt. Wiederherstellen einer unklaren Änderung verwirft den manuell bestätigten Zeitraum und fragt erneut nach.
+
 ## Was passiert automatisch
 
 | Schritt | Was die Integration tut |

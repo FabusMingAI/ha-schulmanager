@@ -113,6 +113,15 @@ timetable_entry:
       selector:
         select:
           options: [hide, restore, confirm]
+    start:
+      selector:
+        date:
+    end:
+      selector:
+        date:
+    lesson_uids:
+      selector:
+        object:
 timetable_options:
   fields:
     child:

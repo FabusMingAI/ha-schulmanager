@@ -43,6 +43,14 @@ Progress includes pending checks, failures and messages with attachments lacking
 
 Automation actions are `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` with `child`, `event_id`, `action` (`hide`, `restore`, `confirm`), and `timetable_options` with `child`, `messages`, `holidays`.
 
+## Temporary lesson cancellations from messages (development)
+
+Original message and attachment text can now mark matching timetable lessons as cancelled for a limited period. For example, “Latin intensification in class 9d is paused until the Christmas holidays” cancels intensification only, through the day before the bundled holidays. Ordinary Latin and the original portal timetable remain unchanged. The day details show the source; **Unterrichtsänderung entfernen** and **Einträge verwalten → Wiederherstellen** allow corrections per child. A newer explicit resumption ends the cancellation.
+
+Detection uses conservative German wording and subject aliases, without additional AI calls. It checks available current-school-year messages, including read/completed and archived sources, without reopening tasks or sending historical notifications. Missing class, ambiguous wording, multiple subjects or an unknown period produce a proposal outside the timetable. Confirm the matching lessons and a bounded period before applying it; “until further notice” requires an end date. Unsupported wording may remain undetected. Disabling message entries also disables these overlays.
+
+For automation, `timetable_entry` accepts optional `start` and `end` (ISO dates) and `lesson_uids` when confirming a lesson change. Periods longer than one year and unrelated lesson IDs are rejected. Restoring an uncertain change clears its manually confirmed period and asks again.
+
 ## Features
 
 - **Reads the portal directly** – parent letters (*Elternbriefe*), messages from teachers, notice board, surveys, **exams and tests** (*Schulaufgaben, Stegreifaufgaben* …), **timetable**, **substitution plan** (*Vertretungsplan*) and **sick notes** (*Krankmeldungen*). Several schools and children with one installation.

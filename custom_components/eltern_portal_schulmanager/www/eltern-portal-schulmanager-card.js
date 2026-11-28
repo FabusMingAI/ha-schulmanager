@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.16.2";
+  const VERSION = "0.17.0";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -1283,6 +1283,7 @@
         .day-pause .pause-time {font-size:11px;white-space:nowrap;width:124px;flex:none}
         .day-pause .pause-label {flex:1}
         .pause-row .pause-label {gap:6px;flex-wrap:wrap}
+        .lesson-change-form{display:grid;gap:8px;margin-top:10px}.lesson-change-form label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lesson-change-form input[type=date]{min-height:40px;max-width:100%;font:inherit;color:var(--primary-text-color);background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:5px}.lesson-change-form input[type=checkbox]{min-width:20px;min-height:20px}.lesson-change-source{font-size:.85em;line-height:1.5;overflow-wrap:anywhere}
         .schedule-entry {padding:10px;margin:6px 0;border-left:4px solid var(--primary-color);background:var(--secondary-background-color);overflow-wrap:anywhere}
         .schedule-entry.holiday {border-color:#44966b}
         .schedule-entry.proposed {border-color:#db9b21}
@@ -1321,10 +1322,20 @@
         this._selectedLesson = {child:el.dataset.child,lesson:el.dataset.daylesson};
         this._render();
       }));
-      root.querySelectorAll("[data-schedule-action]").forEach(el => el.addEventListener("click", async () => {
+      root.querySelectorAll(".lesson-change-form").forEach(form=>form.addEventListener("submit",event=>event.preventDefault()));
+      root.querySelectorAll("[data-schedule-action]").forEach(el => el.addEventListener("click", async (event) => {
+        event.stopPropagation();
         el.disabled = true;
         try {
-          await this._call("timetable_entry", {child:el.dataset.child,event_id:el.dataset.uid,action:el.dataset.scheduleAction});
+          const data={child:el.dataset.child,event_id:el.dataset.uid,action:el.dataset.scheduleAction};
+          const form=el.closest('.lesson-change-form');
+          if(form && data.action==='confirm'){
+            if(!form.reportValidity()){el.disabled=false;return;}
+            data.start=form.querySelector('[data-change-start]').value;
+            const end=form.querySelector('[data-change-end]').value;if(end)data.end=end;
+            data.lesson_uids=[...form.querySelectorAll('[data-change-lesson]:checked')].map(input=>input.value);
+          }
+          await this._call("timetable_entry", data);
           await this._load();
         } catch (err) { this._error = err.message || String(err); }
         this._render();
@@ -1433,9 +1444,13 @@
     // Änderung aus dem Vertretungsplan; antippen zeigt „In Kalender eintragen“ (#12)
     _chgHtml(c, e) {
       const has = e.uid && (c.events || []).some((x) => x.uid === `vertretung-${e.uid}`);
-      if (!has) return `<div class="chg">${esc(changeText(e))}</div>`;
       const uid = `vertretung-${e.uid}`;
-      return `<div class="chg cal" data-cal="${esc(c.key + ":" + uid)}" title="Antippen: In Kalender eintragen">${esc(changeText(e))}${this._calRow(c.key, uid)}</div>`;
+      let html=has?`<div class="chg cal" data-cal="${esc(c.key + ":" + uid)}" title="Antippen: In Kalender eintragen">${esc(changeText(e))}${this._calRow(c.key, uid)}</div>`:`<div class="chg">${esc(changeText(e))}</div>`;
+      if(e.lesson_change_uid){
+        const source=(e.sources||[]).map(s=>/^https?:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||'Mitteilung')}</a>`:esc(s.title||'Mitteilung')).join(' · ');
+        html+=`<div class="lesson-change-source">Aus: ${source} ${this._scheduleButton(c,e.lesson_change_uid,'hide','Unterrichtsänderung entfernen')}</div>`;
+      }
+      return html;
     }
 
     _calRow(child, uid) {
@@ -1488,13 +1503,13 @@
       const progress = this._data.schedule_progress;
       if (progress) html += `<div class="info">Archivprüfung: ${progress.total - progress.pending} / ${progress.total} Mitteilungen · ${progress.failed} fehlgeschlagen · ${progress.unreadable} Anhänge ohne auslesbaren Text <button class="pill" data-schedule-rescan>Archiv erneut prüfen</button></div>`;
       if (options.holidays && (today < "2024-07-29" || today > "2030-09-09")) html += `<div class="info">Ferien außerhalb Juli 2024 bis September 2030 sind noch nicht hinterlegt.</div>`;
-      const pending = options.messages ? (c.schedule || []).filter(e => !e.hidden && e.status === "proposed" && (e.repeat_until || e.end || e.date) >= today) : [];
+      const pending = options.messages ? (c.schedule || []).filter(e => !e.hidden && e.status === "proposed" && (e.kind==='lesson_change' ? (!e.end || e.end>=today) : (e.repeat_until || e.end || e.date) >= today)) : [];
       if (pending.length) {
-        html += `<div class="day">Relevanz bestätigen · ${esc(c.name)}</div><div class="info">Mitteilungen können Angebote für die ganze Klasse enthalten. Bitte bestätige, welche Termine für ${esc(c.name)} relevant sind.</div>`;
+        html += `<div class="day">Relevanz bestätigen · ${esc(c.name)}</div><div class="info">${pending.some(e=>e.kind==='lesson_change')?'Bitte betroffenen Unterricht und Zeitraum prüfen. Ohne Bestätigung bleiben unklare Unterrichtsänderungen wirkungslos.':`Mitteilungen können Angebote für die ganze Klasse enthalten. Bitte bestätige, welche Termine für ${esc(c.name)} relevant sind.`}</div>`;
         for (const e of pending) html += this._scheduleEntry(c, e, null);
       }
       if (this._manageSchedule?.[c.key]) {
-        for (const e of c.schedule || []) if (e.hidden || e.status === "proposed" && !pending.includes(e)) html += this._scheduleEntry(c, e, null);
+        for (const e of c.schedule || []) if (e.kind==='lesson_change' && !pending.includes(e) || e.hidden || e.status === "proposed" && !pending.includes(e)) html += this._scheduleEntry(c, e, null);
         for (const l of c.timetable || []) if (l.hidden) html += `<div class="schedule-entry">${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · Stunde ${esc(l.lesson)} ${this._scheduleButton(c, l.schedule_uid, "restore", "Wiederherstellen")}</div>`;
       }
       if (multi || this._config.show_name) html += `<div class="head"><div class="name">${esc(c.name)}</div>${c.classname ? `<div class="sub">Klasse ${esc(c.classname)}</div>` : ""}</div>`;
@@ -1534,13 +1549,13 @@
     }
 
     _scheduleButton(c, uid, action, label) {
-      return `<button class="pill" data-child="${esc(c.key)}" data-uid="${esc(uid)}" data-schedule-action="${action}">${label}</button>`;
+      return `<button type="button" class="pill" data-child="${esc(c.key)}" data-uid="${esc(uid)}" data-schedule-action="${action}">${label}</button>`;
     }
 
     _scheduleOn(c, iso) {
       const options = {messages:true,holidays:true,...c.schedule_options};
       return (c.schedule || []).filter(e => {
-        if (e.hidden || e.status === "cancelled" || e.status === "proposed" || (e.kind === "holiday" ? !options.holidays : !options.messages)) return false;
+        if (e.kind === "lesson_change" || e.hidden || e.status === "cancelled" || e.status === "proposed" || (e.kind === "holiday" ? !options.holidays : !options.messages)) return false;
         if (iso < e.date || iso > (e.repeat_until || e.end || e.date)) return false;
         if (e.weekday && e.repeat_until && (c.schedule || []).some(h => h.kind === "holiday" && h.date <= iso && h.end >= iso)) return false;
         return !e.weekday || !e.repeat_until || (parseDay(iso).getDay() || 7) === e.weekday;
@@ -1552,7 +1567,7 @@
       const open = this._scheduleOpen === key;
       const proposed = e.status === "proposed";
       const sources = (e.sources || []).map(s => /^https?:\/\//.test(s.url || "") ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || "Mitteilung")}</a>` : esc(s.title || "Mitteilung")).join(" · ");
-      const title = `${e.kind === "holiday" ? "🌴" : "📅"} ${e.title}${proposed ? " · Vorschlag" : ""}`;
+      const title = `${e.kind === "holiday" ? "🌴" : e.kind==='lesson_change'?'📋':"📅"} ${e.title}${e.subjects?' · '+e.subjects.map(fullName).join(', '):''}${proposed ? " · Vorschlag" : ""}`;
       let html = `<div class="schedule-entry ${esc(e.kind)} ${proposed ? "proposed" : ""}"><button class="lesson-pick" data-schedule-open="${esc(key)}" aria-expanded="${open}"><b>${esc(title)}</b><div class="r">${!iso ? esc(fmtDate(e.date)) + (e.end ? "–" + esc(fmtDate(e.end)) : "") + " · " : ""}${e.time ? esc(e.time) + (e.time_end ? "–" + esc(e.time_end) : "") : "ganztägig"}</div></button>`;
       if (open) {
         if (iso && !proposed && e.time && c.timetable.some(l => !l.hidden && l.weekday === (parseDay(iso).getDay() || 7) && l.start && l.end && e.time < l.end && (!e.time_end || e.time_end > l.start))) html += `<div class="info">Überschneidung mit Unterricht</div>`;
@@ -1563,8 +1578,13 @@
         }
       }
       if (proposed && !e.hidden) {
-        html += `<div class="info">Ist dieser Termin für ${esc(c.name)} relevant?</div>`;
-        html += this._scheduleButton(c,e.uid,"confirm",e.cancelled ? "Absage übernehmen" : "Ja, relevant");
+        if(e.kind==='lesson_change'){
+          const lessons=(c.timetable||[]).filter(l=>(e.lesson_uids||[]).includes(l.schedule_uid));
+          html+=`<form class="lesson-change-form"><label>Ab <input type="date" data-change-start required value="${esc(e.date)}" aria-label="Unterrichtsänderung ab"></label><label>Bis einschließlich <input type="date" data-change-end ${e.effect==='cancel'?'required':''} value="${esc(e.end||'')}" aria-label="Unterrichtsänderung bis"></label><div>Betroffener Unterricht:</div>${lessons.map(l=>`<label><input type="checkbox" data-change-lesson value="${esc(l.schedule_uid)}" ${(e.subjects||[]).length===1?'checked':''}>${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · ${esc(l.lesson)}. Stunde</label>`).join('')}${e.needs_period?'<div class="info">Der Zeitraum ist aus der Mitteilung nicht eindeutig. Bitte Anfang und Ende prüfen.</div>':''}${this._scheduleButton(c,e.uid,'confirm','Unterrichtsänderung übernehmen')}</form>`;
+        }else{
+          html += `<div class="info">Ist dieser Termin für ${esc(c.name)} relevant?</div>`;
+          html += this._scheduleButton(c,e.uid,"confirm",e.cancelled ? "Absage übernehmen" : "Ja, relevant");
+        }
         html += this._scheduleButton(c,e.uid,"hide","Nein, nicht relevant");
       }
       return html + "</div>";
@@ -1602,9 +1622,9 @@
       const holiday = schedule.some(e => e.kind === "holiday");
       const lessons = c.timetable.filter((l) => l.weekday === wd && !l.hidden && !holiday);
       const used = new Set();
-      const changes = (nr) =>
+      const changes = (nr, lesson) =>
         entries.filter((e, i) => {
-          const hit = lessonNums(e.lesson).includes(String(nr));
+          const hit = lessonNums(e.lesson).includes(String(nr)) && (!e.lesson_uid || e.lesson_uid === lesson.schedule_uid);
           if (hit) used.add(i);
           return hit;
         });
@@ -1632,7 +1652,7 @@
         }
         previousLesson = l;
         while (additions.length && l.start && additions[0].time <= l.start) html += this._scheduleEntry(c,additions.shift(),iso);
-        const ch = changes(l.lesson);
+        const ch = changes(l.lesson, l);
         const kind = ch.some((e) => e.kind === "entfall") ? "entfall" : ch.length ? ch[0].kind : "";
         const isNow = iso === today && l.start && l.end && hhmm >= l.start && hhmm < l.end;
         const long = fullName(l.subject);
@@ -1724,7 +1744,7 @@
         dates.forEach((iso,i) => {
           const holiday = additions[i].some(e => e.kind === "holiday");
           const lesson = !holiday && row.lesson && c.timetable.find(l => !l.hidden && l.weekday === i+1 && l.lesson === row.lesson);
-          const changes = (byDate[iso] || []).filter(e => row.lesson && lessonNums(e.lesson).includes(String(row.lesson)));
+          const changes = (byDate[iso] || []).filter(e => row.lesson && lessonNums(e.lesson).includes(String(row.lesson)) && (!e.lesson_uid || e.lesson_uid === lesson?.schedule_uid));
           const kind = changes.some(e => e.kind === "entfall") ? "entfall" : changes[0]?.kind || "";
           const exam = lesson && (this._exams?.[iso] || []).find(e => e.subject && sameSubject(e.subject,lesson.subject));
           html += `<td class="${kind ? "chg-"+kind : ""} ${exam ? EXAM_LABEL[exam.category][2] : ""}">`;

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.17.0 – 2026-11-28
+
+- Derive temporary lesson cancellations from original messages and attachments, scoped by child, class, subject and period. Keep intensification separate from regular lessons, preserve the portal timetable, show source links and support removal/restoration and newer resumptions. Require lesson/date confirmation for ambiguous proposals. Add service validation and desktop/mobile regression coverage.
+- Befristeten Unterrichtsausfall aus Originalmitteilungen und Anhängen je Kind, Klasse, Fach und Zeitraum ableiten. Intensivierung von regulärem Unterricht trennen, Portal-Stundenplan erhalten, Quellen verlinken und Entfernen/Wiederherstellen sowie neuere Wiederaufnahmen berücksichtigen. Unklare Vorschläge erst nach Stunden-/Zeitraumbestätigung übernehmen; Service-Validierung und Desktop-/Mobiltests ergänzen.
+
 ## 0.16.2 – 2026-11-28
 
 - Open the combined agenda on **Stundenplan** by default for both family and child views. Reopening/reloading starts with the timetable; normal data updates preserve a deliberately selected list filter.

@@ -30,6 +30,7 @@ SHOTS = [
     ("stundenplan.png", "stundenplan", 380, "day"),
     ("stundenplan-woche.png", "stundenplan", 700, "week"),
     ("stundenplan-relevanz.png", "stundenplan", 540, "relevance"),
+    ("stundenplan-unterrichtsausfall.png", "stundenplan", 540, "lessonchanges"),
     ("agenda.png", "agenda", 450, "list"),
     ("termine.png", "termine", 400, "expand"),
     ("task-dialog.png", "task", 390, "dialog"),
@@ -85,7 +86,7 @@ def main() -> None:
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.clock.set_fixed_time(datetime(2026, 10, 5, 6, 15, tzinfo=timezone.utc))
-            page.goto(f"{(HERE / 'demo.html').as_uri()}?card={card}&w={width}&theme={args.theme}{'&pending=1' if action == 'relevance' else ''}")
+            page.goto(f"{(HERE / 'demo.html').as_uri()}?card={card}&w={width}&theme={args.theme}{'&pending=1' if action == 'relevance' else '&lessonchanges=1' if action == 'lessonchanges' else ''}")
             if css:
                 page.add_style_tag(content=css)
             if action == "dialog":  # Dialog füllt das Fenster wie am Handy
@@ -109,6 +110,11 @@ def main() -> None:
                 card_el.locator(".lesson-selected").wait_for()
             elif action == "list":
                 card_el.locator('[data-ag-filter="all"]').click()
+            elif action == "lessonchanges":
+                card_el.locator("[data-week]").click()
+                card_el.get_by_role("button", name="Unterrichtsänderung übernehmen", exact=True).wait_for()
+                assert card_el.locator(".chg-entfall").count() == 1
+                assert "undefined" not in card_el.locator("ha-card").inner_text()
             elif action == "week":
                 card_el.locator("[data-week]").click()
             elif action == "relevance":

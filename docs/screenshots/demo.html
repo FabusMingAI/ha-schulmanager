@@ -185,7 +185,7 @@
   // Gefälschtes hass-Objekt: liefert nur die Demo-Daten
   window.hass = {
     callWS: async (msg) => msg.type === "eltern_portal_schulmanager/data" ? { children: msg.child ? children.filter(c => c.key === msg.child) : children, legend: LEGEND, today: TODAY, errors: [],
-        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.16.2", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
+        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.17.0", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
       : msg.type === "eltern_portal_schulmanager/task" ? TASK : msg.type === "eltern_portal_schulmanager/item" ? ITEM
       : msg.type === "eltern_portal_schulmanager/event_links" ? { ics: "#ics", google: "#google" } : {},
     callService: async (domain, service, data) => {
@@ -222,6 +222,16 @@
   max.substitutions={available:true,stand:'05.10. 07:12',days:[]};
   max.items=[{uid:'max-letter',title:'Informationen zum Schwimmunterricht',sent:'2026-10-02',sender:'Klassenleitung 5A',kind_label:'Elternbrief',summary:'Bitte die Einverständniserklärung bis Dienstag zurückgeben.',read:false,status:'offen',files:0}];
   max.unread=1;
+  if (q.get("lessonchanges") === "1") {
+    anna.classname="9d";anna.tasks=[];anna.items=[];anna.events=[];anna.unread=0;
+    const sources=[{item_uid:"demo-pause",title:"Keine Latein-Intensivierung bis zu den Weihnachtsferien",url:"https://example.org/unterrichtspause"}];
+    const change={uid:"demo-change",title:"Befristeter Unterrichtsausfall",kind:"lesson_change",effect:"cancel",date:TODAY,end:"2026-12-23",status:"confirmed",lesson_uids:["demo-intensive"],subjects:["LInt"],sources,details:"Die Lateinintensivierung in der 9d wird bis zu den Weihnachtsferien pausiert."};
+    anna.timetable=plan([[1,[["M","101"],["D","101"]]],[3,[["E","101"],["L","101"],["Ph","102"],["B","103"],["G","104"],["D","101"],["LInt","102"]]]]);
+    anna.timetable.find(l=>l.subject==="LInt").schedule_uid="demo-intensive";
+    anna.schedule=[change,{...change,uid:"demo-unclear",end:null,status:"proposed",needs_period:true,subjects:["M"],lesson_uids:["demo-maths"],details:"Mathematik in der 9d entfällt bis auf Weiteres.",sources:[{title:"Mathematik: Zeitraum prüfen",url:"https://example.org/mathe"}]}];
+    anna.timetable.find(l=>l.subject==="M").schedule_uid="demo-maths";
+    anna.substitutions={available:true,stand:"Demo-Daten",days:[{date:"2026-10-07",entries:[{uid:"demo-cancel",lesson:"7",lesson_uid:"demo-intensive",subject:"LInt",kind:"entfall",lesson_change_uid:change.uid,sources,info:"Unterrichtspause bis 23.12.2026"}]}]};
+  }
   const s = document.createElement("script");
   s.src = "../../custom_components/eltern_portal_schulmanager/www/eltern-portal-schulmanager-card.js";
   s.onload = () => {

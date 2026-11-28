@@ -44,6 +44,7 @@ from .analyzer import (
     summary_languages,
 )
 from .timetable import enrich_timetable
+from .lesson_changes import lesson_changes, substitutions as lesson_change_substitutions
 from .recovery import quarantine_archive_imports
 from .schedule import (
     SCHEDULE_VERSION, holiday_entries, identity, in_holidays, lesson_uid,
@@ -315,6 +316,7 @@ class SchulManager:
             "teachers": stored.get("teachers", {}),
             "portal_last_success": stored.get("portal_last_success", {}),
             "schedule_choices": stored.get("schedule_choices", {}),
+            "lesson_change_overrides": stored.get("lesson_change_overrides", {}),
             "schedule_options": stored.get("schedule_options", {}),
             "archive_fetched": stored.get("archive_fetched", []),
             "schedule_sources": stored.get("schedule_sources", {}),
@@ -1997,6 +1999,20 @@ class SchulManager:
                     if identity not in seen:
                         entries.append(entry)
                         seen.add(identity)
+        if self.schedule_options(child)["messages"]:
+            changes = [e for e in self.schedule_entries(child) if e["kind"] == "lesson_change"]
+            for entry in lesson_change_substitutions(changes, self.child_timetable(child)):
+                day = entry.pop("date")
+                entries = by_day.setdefault(day, [])
+                # A portal cancellation for the same subject/slot remains one row.
+                existing = next((e for e in entries if e.get("kind") == "entfall"
+                                 and str(e.get("lesson")) == entry["lesson"]
+                                 and e.get("subject") == entry["subject"]), None)
+                if existing is None:
+                    entries.append(entry)
+                else:
+                    entries[entries.index(existing)] = {**existing, "lesson_uid": entry["lesson_uid"],
+                        "sources": entry["sources"], "lesson_change_uid": entry["lesson_change_uid"]}
         return {
             "available": bool(portal.get("available") or external.get("available")),
             "stand": portal.get("stand") or external.get("stand"),
@@ -2073,7 +2089,15 @@ class SchulManager:
         choices = self.data.get("schedule_choices", {}).get(child, {})
         events = [{**ev, "status": "cancelled" if ev.get("cancelled") else "confirmed"} if choices.get(ev["uid"]) == "confirmed"
                   and ev.get("status") != "cancelled" else ev for ev in events]
-        entries = message_entries(events, self.schedule_sources(), classname) + holiday_entries()
+        sources = [item for item in self.schedule_sources().values() if item.get("child") == child]
+        changes = lesson_changes(sources, self.data["timetable"].get(child, {}).get("lessons", []),
+                                 classname, dt_util.now().date())
+        for change in changes:
+            override = self.data.get("lesson_change_overrides", {}).get(child, {}).get(change["uid"], {})
+            change.update({k: v for k, v in override.items() if k in ("date", "end", "lesson_uids")})
+            if choices.get(change["uid"]) == "confirmed":
+                change["status"] = "confirmed"
+        entries = message_entries(events, self.schedule_sources(), classname) + changes + holiday_entries()
         for entry in entries:
             aliases = entry.get("aliases") or [entry["uid"]]
             if entry.get("choice_key"):
@@ -2095,12 +2119,32 @@ class SchulManager:
             entry.setdefault("status", "proposed")
         return entries
 
-    def schedule_action(self, child: str, uid: str, action: str) -> None:
+    def schedule_action(self, child: str, uid: str, action: str, *,
+                        start: str | None = None, end: str | None = None,
+                        lesson_uids: list[str] | None = None) -> None:
         self.validate_child(child)
         entry = next((e for e in self.schedule_entries(child) if e["uid"] == uid), None)
         lesson = next((l for l in self.child_timetable(child) if l["schedule_uid"] == uid and l.get("optional")), None)
         if entry is None and lesson is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_event")
+        if entry and entry["kind"] == "lesson_change" and action == "confirm":
+            begin = start or entry["date"]
+            finish = end or entry.get("end")
+            try:
+                first = date.fromisoformat(begin)
+                last = date.fromisoformat(finish) if finish else None
+                valid = (last is None and entry["effect"] == "resume") or (last is not None and first <= last <= first + timedelta(days=366))
+            except (ValueError, TypeError):
+                valid = False
+            candidates = {lesson_uid(l) for l in self.data["timetable"].get(child, {}).get("lessons", [])}
+            selected = lesson_uids if lesson_uids is not None else entry["lesson_uids"]
+            if not valid or not selected or not set(selected) <= (candidates & set(entry["lesson_uids"])) or (len(entry["subjects"]) > 1 and lesson_uids is None):
+                raise ServiceValidationError("Bitte passenden Unterricht und einen gültigen Zeitraum (höchstens ein Jahr) auswählen.")
+            self.data.setdefault("lesson_change_overrides", {}).setdefault(child, {})[uid] = {
+                "date": begin, "end": finish, "lesson_uids": list(dict.fromkeys(selected)),
+            }
+        if entry and entry["kind"] == "lesson_change" and action == "restore":
+            self.data.get("lesson_change_overrides", {}).get(child, {}).pop(uid, None)
         choices = self.data.setdefault("schedule_choices", {}).setdefault(child, {})
         keys = entry.get("aliases", [uid]) + ([entry["choice_key"]] if entry.get("choice_key") else []) if entry else [uid]
         for key in keys:
@@ -2605,6 +2649,7 @@ class SchulManager:
             self.data["subs_seen"].pop(k, None)
             self.data["sicknotes"].pop(k, None)
             self.data.get("schedule_choices", {}).pop(k, None)
+            self.data.get("lesson_change_overrides", {}).pop(k, None)
             self.data.get("schedule_options", {}).pop(k, None)
         if school in self.data.get("archive_fetched", []):
             self.data["archive_fetched"].remove(school)

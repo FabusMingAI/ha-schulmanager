@@ -225,7 +225,7 @@
   if (q.get("lessonchanges") === "1") {
     anna.classname="9d";anna.tasks=[];anna.items=[];anna.events=[];anna.unread=0;
     const sources=[{item_uid:"demo-pause",title:"Keine Latein-Intensivierung bis zu den Weihnachtsferien",url:"https://example.org/unterrichtspause"}];
-    const change={uid:"demo-change",kind:"lesson_change",effect:"cancel",date:TODAY,end:"2026-12-23",status:"confirmed",lesson_uids:["demo-intensive"],subjects:["LInt"],sources,details:"Die Lateinintensivierung in der 9d wird bis zu den Weihnachtsferien pausiert."};
+    const change={uid:"demo-change",title:"Befristeter Unterrichtsausfall",kind:"lesson_change",effect:"cancel",date:TODAY,end:"2026-12-23",status:"confirmed",lesson_uids:["demo-intensive"],subjects:["LInt"],sources,details:"Die Lateinintensivierung in der 9d wird bis zu den Weihnachtsferien pausiert."};
     anna.timetable=plan([[1,[["M","101"],["D","101"]]],[3,[["E","101"],["L","101"],["Ph","102"],["B","103"],["G","104"],["D","101"],["LInt","102"]]]]);
     anna.timetable.find(l=>l.subject==="LInt").schedule_uid="demo-intensive";
     anna.schedule=[change,{...change,uid:"demo-unclear",end:null,status:"proposed",needs_period:true,subjects:["M"],lesson_uids:["demo-maths"],details:"Mathematik in der 9d entfällt bis auf Weiteres.",sources:[{title:"Mathematik: Zeitraum prüfen",url:"https://example.org/mathe"}]}];

@@ -114,6 +114,7 @@ def main() -> None:
                 card_el.locator("[data-week]").click()
                 card_el.get_by_role("button", name="Unterrichtsänderung übernehmen", exact=True).wait_for()
                 assert card_el.locator(".chg-entfall").count() == 1
+                assert "undefined" not in card_el.locator("ha-card").inner_text()
             elif action == "week":
                 card_el.locator("[data-week]").click()
             elif action == "relevance":

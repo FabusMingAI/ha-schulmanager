@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.0 – 2026-11-28
+
 - Combine tasks, appointments and messages in the new `custom:eltern-portal-schulmanager-agenda` card. Add compact clickable counters, child-scoped filters, unread/completed/hidden views and deadline deduplication. Keep existing detail dialogs, services, calendar links and notification links.
 - Aufgaben, Termine und Mitteilungen in der neuen Karte `custom:eltern-portal-schulmanager-agenda` zusammenführen: kompakte klickbare Zähler, Filter je Kind, ungelesene/erledigte/ausgeblendete Einträge und Aufgabenfristen ohne Kalender-Doubletten. Detaildialoge, Aktionen, Kalenderlinks und Benachrichtigungslinks bleiben nutzbar.
 - Use the combined list beside the timetables in generated overview, child and single-page dashboards. Remove redundant headings and descriptions, preserve hand-edited dashboards and retain the previous standalone cards. Refresh English/German documentation, YAML and fictional two-child screenshots.

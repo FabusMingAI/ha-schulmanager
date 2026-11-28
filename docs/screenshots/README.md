@@ -43,3 +43,7 @@ separate relevance-confirmation image (`stundenplan-relevanz.png`). Use
 `demo.html?card=stundenplan&pending=1&theme=dark` to try the yes/no controls
 with fictional offers. The relevance image crops the card above the day buttons;
 it does not alter or simulate the runtime card layout.
+
+The v0.16.0 dashboard image shows the shipped unified agenda beside both
+children’s timetables. `agenda.png` shows the compact shortcuts and message
+filter. Use `demo.html?card=agenda&w=450&theme=dark` to inspect it directly.

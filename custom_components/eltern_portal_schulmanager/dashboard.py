@@ -2,7 +2,7 @@
 
 Die Ansicht wird in den Einstellungen der Integration gewählt:
 
-* ``tabs``   – Reiter „Übersicht“ (Termine + Stundenplan) und ein Reiter je Kind
+* ``tabs``   – Reiter „Übersicht“ (gemeinsame Liste + Stundenpläne) und ein Reiter je Kind
 * ``single`` – alles auf einer Seite
 * ``off``    – das Dashboard wird nicht angefasst
 
@@ -25,7 +25,6 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import (
     CARD_PREFIX,
-    NAME,
     CONF_DASHBOARD,
     DASHBOARD_ICON,
     DASHBOARD_MODES,
@@ -75,42 +74,9 @@ def _footer() -> dict[str, Any]:
     }
 
 
-def _schulmanager_card(
-    hass: HomeAssistant, manager: SchulManager, links: bool, title: bool = True
-) -> dict[str, Any]:
-    """Entitäten-Karte mit dem Namen der Integration: letzter Abruf und Aktionen.
-
-    Die Kinder stehen nicht mehr als eigene Zeilen darin – dafür gibt es die
-    Reiter bzw. die Aufgaben-Karte je Kind.
-    """
-    rows: list[Any] = []
-    if last := _eid(hass, "sensor", f"{manager.entry.entry_id}_letzter_abruf"):
-        rows.append(last)
-    rows += [
-        {
-            "type": "button",
-            "name": "Portale jetzt abrufen",
-            "icon": "mdi:refresh",
-            "action_name": "Abrufen",
-            "tap_action": {"action": "perform-action", "perform_action": f"{DOMAIN}.refresh"},
-        },
-        {
-            "type": "button",
-            "name": "Tagesübersicht jetzt senden",
-            "icon": "mdi:cellphone-message",
-            "action_name": "Senden",
-            "tap_action": {"action": "perform-action", "perform_action": f"{DOMAIN}.send_digest"},
-        },
-    ]
-    card: dict[str, Any] = {"type": "entities", "entities": rows}
-    if title:
-        card["title"] = NAME
-    return card
-
-
-def _termine(child: str | None = None) -> dict[str, Any]:
-    """Terminliste mit KI-Kurzbeschreibung beim Überfahren und Legende."""
-    card: dict[str, Any] = {"type": f"custom:{CARD_PREFIX}-termine", "grid_options": {"columns": 12}}
+def _agenda(child: str | None = None) -> dict[str, Any]:
+    """Gemeinsame Liste mit Aufgaben, Terminen, Mitteilungen und Schnellzugriffen."""
+    card: dict[str, Any] = {"type": f"custom:{CARD_PREFIX}-agenda", "grid_options": {"columns": 12}}
     if child:
         card["child"] = child
     return card
@@ -142,96 +108,39 @@ def build_config(hass: HomeAssistant, manager: SchulManager, mode: str) -> dict[
     """Lovelace-Konfiguration für die gewählte Ansicht."""
     children = manager.children
 
-    if mode == DASHBOARD_SINGLE:
-        sections: list[dict[str, Any]] = []
+    def sections(child_key: str | None = None) -> list[dict[str, Any]]:
+        side: list[dict[str, Any]] = []
         for key, child in children.items():
-            cards: list[dict[str, Any]] = [
-                {"type": f"custom:{CARD_PREFIX}-card", "child": key, "grid_options": {"columns": 12}},
+            if child_key and key != child_key:
+                continue
+            side.extend([
+                {"type": "heading", "heading": f"Stundenplan {child['name']}", "icon": "mdi:timetable"},
                 _stundenplan(key),
-            ]
-            if btn := _portal_button(child):
-                cards.append(btn)
-            sections.append({"type": "grid", "cards": cards})
-        sections.append(
-            {
-                "type": "grid",
-                "column_span": 2,
-                "cards": [_termine(), _schulmanager_card(hass, manager, links=False)],
-            }
-        )
-        view = {
-            "title": "Übersicht",
-            "path": "uebersicht",
-            "icon": DASHBOARD_ICON,
-            "type": "sections",
-            "max_columns": 2,
-            "sections": [*sections, _footer()],
-        }
-        return {"title": DASHBOARD_TITLE, "views": [view]}
+            ])
+            if child_key and (btn := _portal_button(child)):
+                side.append(btn)
+        return [
+            {"type": "grid", "cards": [_agenda(child_key)]},
+            {"type": "grid", "cards": side},
+            _footer(),
+        ]
 
-    # Reiter: Übersicht + je Kind
-    views: list[dict[str, Any]] = [
-        {
-            "title": "Übersicht",
-            "path": "uebersicht",
-            "type": "sections",
-            "max_columns": 2,
-            "sections": [
-                {
-                    "type": "grid",
-                    "cards": [
-                        {"type": "heading", "heading": "Termine & Fristen", "icon": "mdi:calendar"},
-                        _termine(),
-                    ],
-                },
-                {
-                    # Rechte Spalte: Stundenplan je Kind in Wochenansicht (seit 0.7.1 statt der Aufgaben-Karte)
-                    "type": "grid",
-                    "cards": [
-                        card
-                        for key, child in children.items()
-                        for card in (
-                            {
-                                "type": "heading",
-                                "heading": f"Stundenplan {child['name']}",
-                                "icon": "mdi:timetable",
-                            },
-                            _stundenplan(key),
-                        )
-                    ],
-                },
-            ],
-        }
-    ]
-    views[0]["sections"].append(_footer())
-    for key, child in children.items():
-        side: list[dict[str, Any]] = [
-            {"type": "heading", "heading": "Stundenplan & Vertretungen", "icon": "mdi:timetable"},
-            _stundenplan(key),
-            {"type": "heading", "heading": "Termine & Fristen", "icon": "mdi:calendar"},
-            _termine(key),
-        ]
-        if btn := _portal_button(child):
-            side.append(btn)
-        sections = [
-            {
-                "type": "grid",
-                "cards": [
-                    {"type": f"custom:{CARD_PREFIX}-card", "child": key, "grid_options": {"columns": 12}}
-                ],
-            }
-        ]
-        if side:
-            sections.append({"type": "grid", "cards": side})
-        views.append(
-            {
+    views: list[dict[str, Any]] = [{
+        "title": "Übersicht",
+        "path": "uebersicht",
+        "type": "sections",
+        "max_columns": 2,
+        "sections": sections(),
+    }]
+    if mode != DASHBOARD_SINGLE:
+        for key, child in children.items():
+            views.append({
                 "title": child["name"],
                 "path": key,
                 "type": "sections",
                 "max_columns": 2,
-                "sections": [*sections, _footer()],
-            }
-        )
+                "sections": sections(key),
+            })
     return {"title": DASHBOARD_TITLE, "views": views}
 
 

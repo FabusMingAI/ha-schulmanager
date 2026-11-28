@@ -122,7 +122,7 @@
   const theme = q.get("theme") || "light";
   document.documentElement.dataset.theme = theme;
   if (q.get("w")) document.documentElement.style.setProperty("--w", q.get("w") + "px");
-  const children = card === "termine" || card === "dashboard" || card === "tasks" ? [anna, max] : [anna];
+  const children = card === "termine" || card === "dashboard" || card === "tasks" || card === "agenda" ? [anna, max] : [anna];
 
   // Confirmed appointments are in the grid; offers await a parent's answer.
   anna.schedule_options = {messages: true, holidays: true};
@@ -185,7 +185,7 @@
   // Gefälschtes hass-Objekt: liefert nur die Demo-Daten
   window.hass = {
     callWS: async (msg) => msg.type === "eltern_portal_schulmanager/data" ? { children: msg.child ? children.filter(c => c.key === msg.child) : children, legend: LEGEND, today: TODAY, errors: [],
-        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.15.5", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
+        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.16.0", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
       : msg.type === "eltern_portal_schulmanager/task" ? TASK : msg.type === "eltern_portal_schulmanager/item" ? ITEM
       : msg.type === "eltern_portal_schulmanager/event_links" ? { ics: "#ics", google: "#google" } : {},
     callService: async (domain, service, data) => {
@@ -209,6 +209,19 @@
   anna.unread = 1;
   max.tasks = [{id:"max1",child:"max",title:"Anmeldung Nachmittagsbetreuung zurückgeben",icon:"📝",type:"rueckmeldung",status:"offen",due:"2026-10-09",days:4,published:"2026-10-01"}];
 
+  // Complete, consistent fictional records for the family overview.
+  anna.tasks.push({id:'t1',child:'anna',title:'Wandertag: 12,50 € überweisen',type:'zahlung',icon:'💶',amount_text:'12,50 €',status:'offen',due:'2026-10-12',published:'2026-10-02'});
+  max.tasks.push({id:'t2',child:'max',title:'Einverständnis Schwimmunterricht unterschreiben',type:'unterschrift',icon:'✍️',status:'offen',due:'2026-10-06',published:'2026-10-02'});
+  max.timetable=plan([
+    [1,[['M','101'],['M','101'],['D','101'],['D','101'],['Sm/Sw','TH1'],['Sm/Sw','TH1']]],
+    [2,[['E','101'],['E','101'],['G','102'],['G','102'],['B','BioS'],['B','BioS']]],
+    [3,[['M','101'],['M','101'],['Mu','Mu2'],['Mu','Mu2'],['F','101'],['F','101'],['Ku','Ku1']]],
+    [4,[['D','101'],['D','101'],['Geo','110'],['Geo','110'],['E','101'],['E','101']]],
+    [5,[['F','101'],['F','101'],['M','101'],['M','101'],['D','101'],['D','101']]],
+  ]);
+  max.substitutions={available:true,stand:'05.10. 07:12',days:[]};
+  max.items=[{uid:'max-letter',title:'Informationen zum Schwimmunterricht',sent:'2026-10-02',sender:'Klassenleitung 5A',kind_label:'Elternbrief',summary:'Bitte die Einverständniserklärung bis Dienstag zurückgeben.',read:false,status:'offen',files:0}];
+  max.unread=1;
   const s = document.createElement("script");
   s.src = "../../custom_components/eltern_portal_schulmanager/www/eltern-portal-schulmanager-card.js";
   s.onload = () => {
@@ -222,8 +235,12 @@
     };
     if (card === "dashboard") {
       wrap.style.cssText = "display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start";
-      make("termine", {title:"Termine & Fristen"});
-      make("stundenplan", {child:"anna",title:"Stundenplan Anna",view:"week"});
+      make("agenda", {});
+      const plans=document.createElement('div');plans.style.cssText='display:grid;gap:16px;min-width:0';wrap.appendChild(plans);
+      for(const child of [anna,max]){
+        const section=document.createElement('section');const heading=document.createElement('h2');heading.style.cssText='font-size:17px;margin:0 0 10px';heading.textContent='Stundenplan '+child.name;section.appendChild(heading);plans.appendChild(section);
+        make('stundenplan',{child:child.key,view:'week'},section);
+      }
       const footer = make("header", {});
       footer.style.gridColumn = "1 / -1";
     } else {

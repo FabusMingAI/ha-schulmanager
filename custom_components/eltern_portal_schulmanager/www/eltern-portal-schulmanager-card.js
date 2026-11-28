@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.15.5";
+  const VERSION = "0.16.0";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -388,8 +388,8 @@
     }
 
     async _handleNotificationLink() {
-      // Only the main task/message card handles links, never every derived card.
-      if (this.localName !== "eltern-portal-schulmanager-card" || !this.isConnected || !this._data || !this._hass) return;
+      // Task/message and unified agenda cards handle links; timetables/footers do not.
+      if (!["eltern-portal-schulmanager-card", "eltern-portal-schulmanager-agenda"].includes(this.localName) || !this.isConnected || !this._data || !this._hass) return;
       const url = new URL(window.location.href);
       const child = url.searchParams.get("sm_child");
       const item = url.searchParams.get("sm_item");
@@ -1826,6 +1826,127 @@
   // 0.10.0 hieß die Kopfzeile „…-heute“ – Name bleibt für bestehende Dashboards gültig
   class SchulmanagerHeuteCard extends SchulmanagerHeaderCard {}
 
+  const SchulmanagerAgendaCard = (() => {
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const shortDate = day => day ? `${day.slice(8,10)}.${day.slice(5,7)}.` : '';
+    const addDays = (day,n) => { const d = new Date(day+'T12:00:00'); d.setDate(d.getDate()+n); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
+    const label = (day,today) => day===today ? 'Heute' : day===addDays(today,1) ? 'Morgen' : new Date(day+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',...(day.slice(0,4)!==today.slice(0,4)?{year:'numeric'}:{})});
+    const taskIcons={zahlung:'mdi:cash',unterschrift:'mdi:draw',mitbringen:'mdi:bag-personal',rueckmeldung:'mdi:reply',lesen:'mdi:book-open-page-variant'};
+    const eventIcons={schulaufgabe:'mdi:pencil-box-outline',test:'mdi:pencil-outline',portal:'mdi:school-outline',krank:'mdi:emoticon-sick-outline',vertretung:'mdi:swap-horizontal',entfall:'mdi:calendar-remove',raum:'mdi:door-open'};
+    const css = `
+      .ag-shortcuts{display:flex;flex-wrap:wrap;gap:0 14px;padding:0 16px 4px}.ag-shortcuts button{min-height:44px;padding:4px 0;border:0;background:none;color:var(--secondary-text-color);font:inherit;font-size:12px;cursor:pointer}.ag-shortcuts strong{color:var(--primary-text-color);font-weight:600}.ag-shortcuts button:hover{color:var(--primary-color)}
+      .ag-summary{color:var(--secondary-text-color);margin-top:5px;font-size:.88em}
+      .ag-tools{padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ag-tools select{font:inherit;font-size:.88em;max-width:100%;padding:8px;border:1px solid var(--divider-color);border-radius:8px;background:var(--card-background-color);color:var(--primary-text-color)}
+      .ag-filters{display:flex;gap:5px;flex-wrap:wrap}.ag-pill{font:inherit;font-size:.88em;border:1px solid var(--divider-color);border-radius:20px;padding:8px 12px;min-height:40px;background:transparent;color:var(--primary-text-color);cursor:pointer}.ag-pill.on{background:var(--primary-color);border-color:var(--primary-color);color:var(--text-primary-color,#fff)}
+      .ag-group{margin:4px 0 14px}.ag-heading{padding:10px 16px 7px;margin:0;font-size:.88em;font-weight:600;color:var(--secondary-text-color)}.ag-group[data-group=overdue]>.ag-heading{color:var(--error-color,#db4437)}.ag-group[data-group=today]>.ag-heading{color:var(--primary-color)}
+      .ag-entry{border-top:1px solid var(--divider-color);padding:9px 12px}.ag-line{display:flex;gap:8px;align-items:center}.ag-status,.ag-event-icon{flex:none;width:40px;min-height:44px;display:flex;align-items:center;justify-content:center;font-size:23px}.ag-status{border:0;background:none;color:var(--secondary-text-color);cursor:pointer}.ag-status.done{color:var(--success-color,#43a047)}.ag-status.progress{color:var(--warning-color,#ffa600)}
+      .ag-open{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--primary-text-color);padding:4px 0;cursor:pointer}.ag-title ha-icon{--mdc-icon-size:18px;vertical-align:-3px;margin-right:4px}.ag-status ha-icon,.ag-event-icon ha-icon{--mdc-icon-size:23px}.ag-title{display:block;line-height:1.4;overflow-wrap:anywhere;font-weight:500}.ag-meta{display:flex;flex-wrap:wrap;gap:4px 8px;color:var(--secondary-text-color);font-size:.8em;margin-top:4px}.ag-who{font-weight:600;color:var(--primary-color)}.ag-time{font-size:.8em;color:var(--secondary-text-color);flex:none;text-align:right;max-width:95px}.ag-over{color:var(--error-color,#db4437)}
+      .ag-details{margin:8px 0 0 48px;font-size:.9em;line-height:1.5;overflow-wrap:anywhere}.ag-detail-text{white-space:pre-wrap}.ag-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.ag-note{padding:0 16px 12px;color:var(--secondary-text-color);font-size:.8em}.ag-more{padding:0 16px 14px}.ag-empty{padding:18px 16px;color:var(--secondary-text-color)}
+      button:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}.ag-entry.done .ag-title{color:var(--secondary-text-color)}
+      @media(max-width:450px){.ag-entry{padding:8px}.ag-details{margin-left:44px}.ag-time{max-width:75px}.ag-tools{padding-left:12px;padding-right:12px}.ag-pill{padding:8px 10px}}
+    `;
+
+    class CombinedSchoolAgenda extends SchulmanagerTermineCard {
+      _entries() {
+        const entries=[];
+        this._events={};
+        for(const child of this._data.children || []) {
+          if(this._config.child && this._config.child!==child.key) continue;
+          const tasks=new Set((child.tasks || []).map(t=>t.id));
+          for(const task of child.tasks || []) entries.push({kind:'task',child:child.key,name:child.name,key:`task:${child.key}:${task.id}`,date:task.due || '',task});
+          for(const item of child.items || [])entries.push({kind:'message',child:child.key,name:child.name,key:`message:${child.key}:${item.uid}`,date:(item.sent||'').slice(0,10),title:item.title,item});
+          for(const event of child.events || []) {
+            // The task record owns its deadline/status. Never add its calendar copy.
+            if(event.task_id && tasks.has(event.task_id)) continue;
+            const entry={...event,date:event.task_id?(event.until||event.date):event.date,kind:event.task_id?'deadline':'event',child:child.key,name:child.name,key:`event:${child.key}:${event.uid}`};
+            entries.push(entry);
+            this._events[`${child.key}:${event.uid}`]={...event,child:child.key,child_name:child.name};
+          }
+        }
+        return entries;
+      }
+
+      _render() {
+        if(!this._config) return;
+        const today=this._data?.today || new Date().toLocaleDateString('sv-SE');
+        const view=this._agendaView || 'upcoming';
+        const filter=this._agendaFilter || 'all';
+        const all=this._data?this._entries():[];
+        const isTask=e=>e.kind==='task'||e.kind==='deadline';
+        const ended=e=>(e.until||e.date||today)<today;
+        let selected=all.filter(e=>{
+          if(view==='unread')return e.kind==='message'&&!e.item.read&&e.item.status!=='erledigt';
+          if(view==='done')return e.kind==='task'?e.task.status==='erledigt':e.kind==='message'&&e.item.status==='erledigt';
+          if(view==='hidden')return e.kind!=='task'&&e.kind!=='message'&&e.archived;
+          if(e.kind==='message')return e.item.status!=='erledigt';
+          return e.kind==='task'?e.task.status!=='erledigt':!e.archived&&(!ended(e)||e.kind==='deadline');
+        });
+        const counts={all:selected.length,tasks:selected.filter(isTask).length,events:selected.filter(e=>!isTask(e)&&e.kind!=='message').length,messages:selected.filter(e=>e.kind==='message').length};
+        selected=selected.filter(e=>filter==='tasks'?isTask(e):filter==='events'?!isTask(e)&&e.kind!=='message':filter==='messages'?e.kind==='message':true);
+        const later=view==='upcoming'&&!this._agendaAllDates?selected.filter(e=>e.date>addDays(today,14)):[];
+        if(later.length) selected=selected.filter(e=>!later.includes(e));
+        const groups=new Map();
+        const put=(key,title,entry)=>{if(!groups.has(key))groups.set(key,{title,list:[]});groups.get(key).list.push(entry);};
+        if(view==='upcoming') {
+          for(const e of selected) {
+            if(isTask(e)&&e.date&&e.date<today) put('overdue','Überfällig',e);
+            else if(!e.date) put('undated','Ohne Frist',e);
+            else {const day=e.kind==='message'?e.date:e.date<today?today:e.date;put(day===today?'today':day,label(day,today),e);}
+          }
+        } else for(const e of selected) put(view,view==='done'?'Erledigt':view==='unread'?'Ungelesene Mitteilungen':'Ausgeblendete Termine',e);
+        const rank=key=>key==='overdue'?'0':key==='today'?'1':key==='undated'?'2':'3'+key;
+        const sorted=[...groups].sort((a,b)=>rank(a[0]).localeCompare(rank(b[0])));
+        const openTasks=all.filter(e=>e.kind==='task'&&e.task.status!=='erledigt').length;
+        const upcomingEvents=all.filter(e=>e.kind==='event'&&!e.archived&&!ended(e)&&e.date<=addDays(today,14)).length;
+        const unread=all.filter(e=>e.kind==='message'&&!e.item.read&&e.item.status!=='erledigt').length;
+        let html=`<style>${css}</style><ha-card><nav class="ag-shortcuts" aria-label="Schnellzugriff">${[[openTasks,'offene Aufgaben','tasks'],[upcomingEvents,'Termine','events'],[unread,'ungelesene Mitteilungen','unread']].map(([n,text,key])=>`<button data-ag-shortcut="${key}"${key==='events'?' title="Termine der nächsten 14 Tage"':''}><strong>${n}</strong> ${text}</button>`).join('')}</nav>`;
+        if(this._error) html+=`<div class="ag-empty" role="alert">Daten konnten nicht aktualisiert werden: ${esc(this._error)}</div>`;
+        if(!this._data) html+='<div class="ag-empty">Lade …</div>';
+        else {
+          html+=`<div class="ag-tools"><div class="ag-filters" role="group" aria-label="Einträge filtern">${[['all','Alle'],['tasks','Aufgaben'],['events','Termine'],['messages','Mitteilungen']].map(([key,text])=>`<button class="ag-pill ${filter===key?'on':''}" data-ag-filter="${key}" aria-pressed="${filter===key}">${text} (${counts[key]})</button>`).join('')}</div><label><span class="ag-summary">Ansicht </span><select aria-label="Ansicht" data-ag-view>${[['upcoming','Aktuell'],['unread','Ungelesene Mitteilungen'],['done','Erledigt'],['hidden','Ausgeblendete Termine']].map(([key,text])=>`<option value="${key}" ${view===key?'selected':''}>${text}</option>`).join('')}</select></label></div>`;
+          if(!selected.length) html+=`<div class="ag-empty">${view==='done'?'Noch nichts erledigt.':view==='unread'?'Keine ungelesenen Mitteilungen.':view==='hidden'?'Keine ausgeblendeten Termine.':'Hier steht gerade nichts an.'}</div>`;
+          for(const [key,group] of sorted) {
+            group.list.sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))||(a.task?.title||a.title).localeCompare(b.task?.title||b.title));
+            html+=`<section class="ag-group" data-group="${esc(key)}"><h2 class="ag-heading">${esc(group.title)} <span>(${group.list.length})</span></h2>${group.list.map(e=>e.kind==='task'?this._taskRow(e,today):e.kind==='message'?this._messageRow(e):this._eventRow(e,today)).join('')}</section>`;
+          }
+          if(view==='upcoming') html+=`<div class="ag-more"><button class="ag-pill" data-ag-dates>${this._agendaAllDates?'Nächste 2 Wochen':'Spätere Einträge'+(later.length?` (${later.length})`:'')}</button></div>`;
+        }
+        html+='</ha-card>';
+        const root=this._setContent(html);
+        this._bindToggles(root,()=>this._render());
+        root.querySelectorAll('[data-ag-shortcut]').forEach(el=>el.onclick=()=>{const key=el.dataset.agShortcut;this._agendaView=key==='unread'?'unread':'upcoming';this._agendaFilter=key==='unread'?'messages':key;this._agendaAllDates=false;this._render();const target=this.shadowRoot.querySelector('[data-ag-filter].on');target?.focus({preventScroll:true});});
+        root.querySelectorAll('[data-ag-filter]').forEach(el=>el.onclick=()=>{this._agendaFilter=el.dataset.agFilter;this._render();});
+        root.querySelector('[data-ag-view]')?.addEventListener('change',e=>{this._agendaView=e.target.value;this._agendaFilter='all';this._render();});
+        root.querySelector('[data-ag-dates]')?.addEventListener('click',()=>{this._agendaAllDates=!this._agendaAllDates;this._render();});
+        root.querySelectorAll('[data-item]').forEach(el=>el.onclick=()=>this._openItem(el.dataset.item));
+        root.querySelectorAll('[data-task]').forEach(el=>el.onclick=()=>this._openTask(el.dataset.task));
+        root.querySelectorAll('[data-ag-open]').forEach(el=>el.onclick=()=>{const key=el.dataset.agOpen;this._evOpen.has(key)?this._evOpen.delete(key):this._evOpen.add(key);this._render();});
+        root.querySelectorAll('[data-ag-archive]').forEach(el=>el.onclick=()=>this._toggleArchive(el.dataset.agArchive,el));
+        root.querySelectorAll('[data-ag-source]').forEach(el=>el.onclick=()=>this._openItem(el.dataset.agSource));
+      }
+
+      _messageRow(e) {
+        const i=e.item;
+        return `<article class="ag-entry" data-ag-entry="${esc(e.key)}"><div class="ag-line"><span class="ag-event-icon" aria-hidden="true"><ha-icon icon="mdi:email${i.read?'-open':''}-outline">${i.read?'✉':'●'}</ha-icon></span><button class="ag-open" data-item="${esc(i.uid)}"><span class="ag-title"${i.read?'':' style="font-weight:700"'}>${i.urgency==='hoch'?'🔴 ':''}${esc(i.title)}${i.files?' 📎':''}</span><span class="ag-meta"><span>Mitteilung${i.read?'':' · Ungelesen'}${i.status==='in_arbeit'?' · In Arbeit':''}</span><span class="ag-who">${esc(e.name)}</span>${i.sender?`<span>${esc(i.sender)}</span>`:''}</span>${i.summary?`<span class="ag-meta">${esc(i.summary)}</span>`:''}</button><span class="ag-time">${shortDate(e.date)}</span></div></article>`;
+      }
+
+      _taskRow(e,today) {
+        const t=e.task;const done=t.status==='erledigt';const progress=t.status==='in_arbeit';const next=done?'offen':'erledigt';
+        const meta=[e.name,t.amount_text,t.comment?'Kommentar vorhanden':'',t.published?`${t.source==='manuell'?'Angelegt am':'Mitteilung vom'} ${shortDate(t.published)}`:''].filter(Boolean);
+        return `<article class="ag-entry ${done?'done':''}" data-ag-entry="${esc(e.key)}"><div class="ag-line"><button class="ag-status ${done?'done':progress?'progress':''}" data-toggle="${esc(t.id)}" data-next="${next}" aria-label="${esc(t.title)}: ${done?'Wieder öffnen':'Als erledigt markieren'}" title="${done?'Erledigt':progress?'In Arbeit':'Offen'}"><ha-icon icon="${done?'mdi:check-circle':progress?'mdi:progress-clock':'mdi:checkbox-blank-circle-outline'}" aria-hidden="true">${done?'✓':progress?'◷':'○'}</ha-icon></button><button class="ag-open" data-task="${esc(t.id)}"><span class="ag-title"><ha-icon icon="${taskIcons[t.type]||'mdi:clipboard-check-outline'}" aria-hidden="true">${esc(t.icon||'✅')}</ha-icon>${esc(t.title)}${t.has_files?' 📎':''}</span><span class="ag-meta"><span>Aufgabe${progress?' · In Arbeit':''}</span>${meta.map((m,i)=>`<span class="${i===0?'ag-who':''}">${esc(m)}</span>`).join('')}</span></button><span class="ag-time ${e.date&&e.date<today&&!done?'ag-over':''}">${e.date?'bis '+shortDate(e.date):'ohne Frist'}</span></div></article>`;
+      }
+
+      _eventRow(e,today) {
+        const key=`${e.child}:${e.uid}`;const open=this._evOpen.has(key);const legend=this._data.legend?.[e.category]?.[1] || (e.kind==='deadline'?'Frist':'Termin');
+        const time=e.time?`${e.time}${e.time_end&&e.time_end!==e.time?'–'+e.time_end:''}`:'ganztägig';
+        const date=e.until?`${shortDate(e.date)}–${shortDate(e.until)}`:'';
+        return `<article class="ag-entry" data-ag-entry="${esc(e.key)}"><div class="ag-line"><span class="ag-event-icon" aria-hidden="true"><ha-icon icon="${eventIcons[e.category]||'mdi:calendar-outline'}" aria-hidden="true">${esc(e.icon||'📅')}</ha-icon></span><button class="ag-open" data-ag-open="${esc(key)}" aria-expanded="${open}"><span class="ag-title">${esc(e.title)}</span><span class="ag-meta"><span>${esc(legend)}</span><span class="ag-who">${esc(e.name)}</span>${date?`<span>${esc(date)}</span>`:''}${e.location?`<span>${esc(e.location)}</span>`:''}</span></button><span class="ag-time">${esc(time)}</span></div>${open?`<div class="ag-details"><div class="ag-detail-text">${esc(e.hover||'Keine weiteren Angaben.')}</div><div class="ag-actions">${e.task_id?`<button class="btn sm" data-task="${esc(e.task_id)}">Aufgabe öffnen</button>`:''}${e.item_uid?`<button class="btn sm" data-ag-source="${esc(e.item_uid)}">Mitteilung öffnen</button>`:''}${this._calHtml(e.child,e.uid)}<button class="btn sm" data-ag-archive="${esc(key)}">${e.archived?'Wieder anzeigen':'Termin ausblenden'}</button></div></div>`:''}</article>`;
+      }
+    }
+
+    return CombinedSchoolAgenda;
+  })();
+
   const define = (tag, cls, name, description, picker = true) => {
     if (customElements.get(tag)) return;
     customElements.define(tag, cls);
@@ -1835,6 +1956,7 @@
   };
   const P = "eltern-portal-schulmanager";
   define(`${P}-card`, SchulmanagerCard, NAME, "Aufgaben und Mitteilungen aus dem Eltern-Portal – klickbar mit Status, Kommentar und PDF.");
+  define(`${P}-agenda`, SchulmanagerAgendaCard, `${NAME}: Übersicht`, "Aufgaben, Termine und Mitteilungen in einer gemeinsamen Liste mit kompakten Schnellzugriffen.");
   define(`${P}-termine`, SchulmanagerTermineCard, `${NAME}: Termine`, "Termine, Fristen und Vertretungen mit KI-Kurzbeschreibung und Legende.");
   define(`${P}-header`, SchulmanagerHeaderCard, `${NAME}: Kopfzeile`, "Titel mit letztem Abruf aus dem Eltern-Portal, Version und Link zu den Einstellungen.");
   define(`${P}-heute`, SchulmanagerHeuteCard, "", "", false);

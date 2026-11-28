@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation and screenshots checked against **v0.15.5 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation and screenshots checked against **v0.16.0 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -61,7 +61,7 @@ Automation actions are `eltern_portal_schulmanager.rescan_schedule`, `timetable_
 
 ## The cards
 
-The integration loads four cards automatically and places them in the "Schule" dashboard; no separate frontend installation is needed. Since 0.14.3, the card and icon are served from the integration’s own static paths, and the dashboard resource is registered automatically. The three content cards accept an optional `child: <name>`; without it they show all children. The footer displays the integration-wide fetch status.
+The integration loads five cards automatically and places them in the "Schule" dashboard; no separate frontend installation is needed. Since 0.14.3, the card and icon are served from the integration’s own static paths, and the dashboard resource is registered automatically. The four content cards accept an optional `child: <name>`; without it they show all children. The footer displays the integration-wide fetch status.
 
 ### Footer – `custom:eltern-portal-schulmanager-header`
 
@@ -69,7 +69,21 @@ The integration loads four cards automatically and places them in the "Schule" d
 
 A compact footer at the end of every generated dashboard view shows the live fetch time, refresh button, installed version with release link and settings link. The existing card type remains valid. Option: `settings_path`.
 
-### Tasks & messages – `custom:eltern-portal-schulmanager-card`
+### Combined overview – `custom:eltern-portal-schulmanager-agenda`
+
+<p align="left"><img src="docs/images/agenda.png" width="360" alt="Tasks, appointments and messages in one list"></p>
+
+The generated "Schule" dashboard shows tasks, appointments and messages in one compact list beside the timetables. The overview covers all children; each child's tab limits the list to that child. Large welcome headings and extra descriptions are omitted.
+
+- The small counter row is clickable: **offene Aufgaben** (open tasks), **Termine** (appointments in the next 14 days) and **ungelesene Mitteilungen** (unread messages) select their respective filters.
+- Filters **Alle / Aufgaben / Termine / Mitteilungen** and views **Aktuell / Ungelesene Mitteilungen / Erledigt / Ausgeblendete Termine** select the content. Overdue tasks and tasks without a deadline stay visible; **Spätere Einträge** extends the two-week horizon. Messages remain in the current list until completed, including messages received on earlier days.
+- A task deadline appears once as its task; its calendar copy is omitted from the list. Tap the status icon to complete/reopen the task, or its text to open the existing dialog with comments, due date, source and PDF.
+- Opening a message shows its text, attachments and tasks and marks it as read. The dialog can change status and read state. Completed messages and tasks remain available under **Erledigt**.
+- Appointments expand to details, source and calendar links. **Termin ausblenden** hides one under **Ausgeblendete Termine**; **Wieder anzeigen** restores it. This does not change participation, calendars or task deadlines.
+
+Option: `child: anna` for one child; omit it for all children. No extra resource is needed. Unmodified generated dashboards update after restart. Hand-edited dashboards remain protected: add the new card yourself or deliberately run `eltern_portal_schulmanager.rebuild_dashboard` (replaces the dashboard with the standard layout). The previous cards remain available for custom dashboards.
+
+### Previous tasks & messages – `custom:eltern-portal-schulmanager-card`
 
 Shows the tabs **Aufgaben** (tasks), **Mitteilungen** (messages) and **Erledigt** (done) per child.
 
@@ -139,7 +153,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 ## Releases and updates
 
-**v0.15.5** refreshes documentation and screenshots. **v0.15.4** adds relevance confirmation for message appointments and merges identical breaks across adjacent school days. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.16.0** combines tasks, appointments and messages with compact clickable counters in the dashboard. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 
@@ -194,7 +208,7 @@ Not carried over: PDF and calendar links in push notifications sent before the u
 1. **Settings → Devices & services → Add integration → Eltern Portal Manager Bavaria**
 2. Enter the school code (the part before `.eltern-portal.org`) – or simply paste the link from a portal notification e-mail – plus e-mail and password. Add more schools in the same dialog.
 3. **Configure → Settings** – grouped into collapsible sections (*KI & Sprachen*, *Benachrichtigungen & Erinnerungen*, *Termine & Klassen* open; *Sprachansagen*, *Abruf & Ablage*, *Dashboard* collapsed), every field with a short explanation: choose the AI Task entity, the phones for push notifications (`notify.mobile_app_…`), reminder days and times, optionally speakers or Assist satellites for announcements, **which portal appointments to show** (default: exams and tests; optionally also school appointments), **only appointments of the child's class** (default on: hides entries such as "Schullandheim 5b+5c" or "Jgst. 10" that name only other classes or grades), **how teachers are shown** in timetable and substitution plan (default *abbreviation and name*, e.g. "Mü (Maria Müller)"; or *name only*, or *abbreviation only*) and the **languages of the AI summary** (checkboxes for German, English, Spanish, Catalan, up to 4; default German and English; the first selected language in the fixed order German → English → Spanish → Catalan is used for push summaries). If an already analysed message lacks a language – also after you add one – the AI translates just the summary in the background; tasks, appointments and status stay untouched. With 5 or more translations you get a Home Assistant notification when they start (with an estimated duration) and when they are done; a failed translation is retried after 6 hours, up to 3 attempts.
-4. **Dashboard**: the integration creates the **"Schule"** dashboard in the sidebar by itself – tabs **Overview** (appointments & deadlines of all children on the left, each child's timetable with substitutions on the right, with a compact footer in every view for the last fetch, version and a "⚙️ Einstellungen" link) plus **one tab per child** (tasks & messages, timetable with substitutions, appointments), ideal on phones. Under **Configure → Settings → "Schule" dashboard** you can switch to *Single page* or *Do not manage*. Dashboards you change by hand are left alone (regenerate with the action `eltern_portal_schulmanager.rebuild_dashboard`). The YAML in [`dashboard/`](dashboard/eltern_portal_schulmanager_dashboard.yaml) is only an example for your own dashboards.
+4. **Dashboard**: the integration creates the **"Schule"** dashboard in the sidebar by itself – tabs **Overview** (tasks, appointments and messages for all children in one list on the left, each child's timetable with substitutions on the right, with a compact footer in every view for the last fetch, version and a "⚙️ Einstellungen" link) plus **one tab per child** (combined list for that child and timetable with substitutions), ideal on phones. Under **Configure → Settings → "Schule" dashboard** you can switch to *Single page* or *Do not manage*. Dashboards you change by hand are left alone (regenerate with the action `eltern_portal_schulmanager.rebuild_dashboard`). The YAML in [`dashboard/`](dashboard/eltern_portal_schulmanager_dashboard.yaml) is only an example for your own dashboards.
 
 On the first run the last 120 days are imported; recent messages from the last 21 days, unconfirmed letters and surveys whose closing date has not passed are analysed and marked unread, older items are stored as read without automatic analysis. A single setup notification replaces individual notifications for the initial import.
 

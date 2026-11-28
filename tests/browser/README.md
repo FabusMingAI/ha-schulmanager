@@ -20,3 +20,9 @@ Schedule checks cover relevance confirmation: unconfirmed offers stay outside th
 week grid, yes/no answers call the appropriate service, and hiding one offer does
 not confirm another. Break checks also cover Monday–Thursday shared cells when
 Friday school ends earlier and appointments splitting a shared range.
+
+Unified agenda checks cover three screen widths, family/child scope, compact
+keyboard-accessible shortcuts, message read/done states and dialogs, deadline
+deduplication, task complete/reopen, event archive/restore, later entries, calendar
+links, cached-data behavior on connection failure, HTML escaping and overflow.
+Notification checks run against both the legacy task card and the new agenda.

@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation and screenshots checked against **v0.17.0 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation and screenshots checked against **v0.18.0 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -53,7 +53,7 @@ Detection uses conservative German wording and subject aliases, without addition
 
 For automation, `timetable_entry` accepts optional `start` and `end` (ISO dates) and `lesson_uids` when confirming a lesson change. Periods longer than one year and unrelated lesson IDs are rejected. Restoring an uncertain change clears its manually confirmed period and asks again.
 
-## Homework from the class register (unreleased)
+## Homework from the class register (v0.18.0)
 
 <img src="docs/images/hausaufgaben.png" width="540" alt="Hausaufgaben für zwei Kinder in der gemeinsamen Aufgabenansicht">
 
@@ -176,7 +176,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 ## Releases and updates
 
-**v0.17.0** opens the combined overview on the **Stundenplan** tab by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.18.0** adds optional class-register homework as persistent, completable tasks, with a separate configurable fetch interval. Enable it under the integration options → **Abruf**. The combined overview continues to open on **Stundenplan** by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 
@@ -261,7 +261,7 @@ accounts. This limitation is conditional; lacking that permission alone does
 not prove that the current fallback will fail.
 See [compatibility notes and open decisions](docs/WEBUNTIS_COMPATIBILITY.md).
 
-**Community testing:** This optional feature has automated tests, but has not yet been validated with a real WebUntis account. Moved/additional lessons marked `irregular` without original teacher/room data are not imported; for a moved lesson only the cancellation may appear. Please compare with WebUntis and report problems in [issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17), including HA/WebUntis versions and anonymized examples, without credentials or child/teacher names. The substitution sensor remains available while either source responds successfully; retained records from a failed source may still be displayed.
+**Community testing:** The maintainer confirmed a successful practical test on 28 November 2026; [issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17) is closed. Automated tests also cover the integration. Moved/additional lessons marked `irregular` without original teacher/room data are not imported; for a moved lesson only the cancellation may appear. Please compare with WebUntis and report new problems in a [new issue](https://github.com/FabusMingAI/ha-schulmanager/issues/new/choose), including HA/WebUntis versions and anonymized examples, without credentials or child/teacher names. The substitution sensor remains available while either source responds successfully; retained records from a failed source may still be displayed.
 
 
 ## Entities (per child)
@@ -350,7 +350,7 @@ open locally, but links that lead to the external portal may not work.
 - **Changed messages:** if a teacher edits a message in the portal, it is analysed again and shown as unread. Pure formatting differences (spaces, line breaks) are ignored, and if most known messages look different at once (e.g. after a portal or integration update), they are updated quietly instead of all becoming unread again.
 - **Connection:** every fetch uses its own fresh connection per school. If the portal drops it ("Server disconnected"), the integration tries once more after a few seconds before keeping the last known data.
 - **Sick notes** are only read, never submitted – report sickness in the portal as usual.
-- **Class register (Klassenbuch):** opt-in homework import with its own interval; see [Homework](#homework-from-the-class-register-unreleased).
+- **Class register (Klassenbuch):** opt-in homework import with its own interval; see [Homework](#homework-from-the-class-register-v0180).
 - **Not yet included:** communication with the class teacher (only subject teachers).
 - If you also use the HACS integration `elternportal`, keep both on the same `pyelternportal` version (here 0.0.27).
 - This project is not affiliated with Eltern-Portal or its operator.

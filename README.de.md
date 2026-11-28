@@ -11,7 +11,7 @@
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Dokumentation und Screenshots sind auf **v0.17.0 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Dokumentation und Screenshots sind auf **v0.18.0 (28. November 2026)** geprüft. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria ist ein privates Hobbyprojekt und steht in keiner Verbindung zum Anbieter des Eltern-Portals. Die Integration liest die Webseiten des Portals aus, weil es keine offizielle Schnittstelle gibt; Änderungen am Portal können einzelne Funktionen jederzeit stören. Nutzung auf eigene Verantwortung, ohne Gewähr. Fehler und Wünsche gerne als [Issue](https://github.com/FabusMingAI/ha-schulmanager/issues) – Antworten kommen, wenn Zeit ist.
@@ -51,7 +51,7 @@ Die Erkennung prüft konservativ deutsche Formulierungen und Fachkürzel ohne zu
 
 Für Automationen akzeptiert `timetable_entry` beim Bestätigen einer Unterrichtsänderung optional `start` und `end` (ISO-Daten) sowie `lesson_uids`. Zeiträume über einem Jahr und unpassende Stunden-IDs werden abgelehnt. Wiederherstellen einer unklaren Änderung verwirft den manuell bestätigten Zeitraum und fragt erneut nach.
 
-## Hausaufgaben aus dem Klassenbuch (unveröffentlicht)
+## Hausaufgaben aus dem Klassenbuch (v0.18.0)
 
 <img src="docs/images/hausaufgaben.png" width="540" alt="Hausaufgaben für zwei Kinder in der gemeinsamen Aufgabenansicht">
 
@@ -172,7 +172,7 @@ Das Quellcode-Archiv des [neuesten Releases](https://github.com/FabusMingAI/ha-s
 
 ## Releases und Updates
 
-**v0.17.0** öffnet die gemeinsame Übersicht standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.18.0** ergänzt optionale Klassenbuch-Hausaufgaben als dauerhaft abhaktbare Aufgaben mit eigenem Abrufintervall. Einschalten unter Integrationsoptionen → **Abruf**. Die gemeinsame Übersicht öffnet weiterhin standardmäßig im Reiter **Stundenplan**. Eigene Dashboards und bisherige Karten bleiben erhalten. Die veröffentlichte Version steht auf der Release-Seite; Versionshistorie und noch unveröffentlichte Änderungen stehen im Changelog. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Seit v0.14.8 enthält die Integration die technische Bronze-/Silber-Selbsteinschätzung mit Verbindungsprüfung bei der Einrichtung, erneuter Anmeldung, Zugangsdatenänderung, Verfügbarkeitsanzeige, erneut zustellbaren Erinnerungen, datensparsamer Diagnose und verbindlicher Testabdeckung. Die Integration hat weiterhin die Einstufung Custom.
 
@@ -265,7 +265,7 @@ Eltern-/Schülerkonten. Das fehlende Recht allein bedeutet nicht, dass der aktue
 Fallback scheitert.
 Siehe [Kompatibilitätsprüfung und offene Entscheidungen](docs/WEBUNTIS_COMPATIBILITY.md).
 
-**Community-Test:** Diese optionale Funktion ist automatisiert getestet, aber noch nicht mit einem echten WebUntis-Konto geprüft. Verlegte/zusätzliche Stunden mit `irregular` ohne ursprüngliche Lehrer-/Raumdaten werden nicht importiert; bei einer Verlegung erscheint gegebenenfalls nur der Ausfall. Bitte mit WebUntis vergleichen und Probleme in [Issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17) mit HA-/WebUntis-Version und anonymisierten Beispielen melden, ohne Zugangsdaten oder Kinder-/Lehrernamen. Der Vertretungssensor bleibt verfügbar, solange eine der beiden Quellen erfolgreich antwortet; gespeicherte Einträge der ausgefallenen Quelle können weiterhin angezeigt werden.
+**Community-Test:** Der Maintainer hat am 28. November 2026 einen erfolgreichen Praxistest bestätigt; [Issue #17](https://github.com/FabusMingAI/ha-schulmanager/issues/17) ist geschlossen. Die Anbindung ist zusätzlich automatisiert getestet. Verlegte/zusätzliche Stunden mit `irregular` ohne ursprüngliche Lehrer-/Raumdaten werden nicht importiert; bei einer Verlegung erscheint gegebenenfalls nur der Ausfall. Bitte mit WebUntis vergleichen und neue Probleme als [neues Issue](https://github.com/FabusMingAI/ha-schulmanager/issues/new/choose) mit HA-/WebUntis-Version und anonymisierten Beispielen melden, ohne Zugangsdaten oder Kinder-/Lehrernamen. Der Vertretungssensor bleibt verfügbar, solange eine der beiden Quellen erfolgreich antwortet; gespeicherte Einträge der ausgefallenen Quelle können weiterhin angezeigt werden.
 
 
 ## Was in Home Assistant entsteht (pro Kind)
@@ -356,7 +356,7 @@ währenddessen ausfallen.
 - **Geänderte Mitteilungen:** Ändert eine Lehrkraft eine Mitteilung im Portal, wird sie neu ausgewertet und als ungelesen angezeigt. Reine Unterschiede in Leerzeichen oder Zeilenumbrüchen zählen nicht, und sehen die meisten bekannten Mitteilungen auf einmal anders aus (z. B. nach einem Update von Portal oder Integration), werden sie still aktualisiert, statt alle wieder ungelesen zu werden.
 - **Verbindung:** Jeder Abruf nutzt je Schule eine eigene, frische Verbindung. Trennt das Portal sie („Server disconnected“), versucht die Integration es nach ein paar Sekunden noch einmal, bevor sie die zuletzt gelesenen Daten behält.
 - **Krankmeldungen** werden nur gelesen, nie abgeschickt – krankmelden wie gewohnt im Portal.
-- **Klassenbuch:** optionaler Hausaufgabenimport mit eigenem Intervall; siehe [Hausaufgaben](#hausaufgaben-aus-dem-klassenbuch-unveröffentlicht).
+- **Klassenbuch:** optionaler Hausaufgabenimport mit eigenem Intervall; siehe [Hausaufgaben](#hausaufgaben-aus-dem-klassenbuch-v0180).
 - **Noch nicht enthalten:** „Kommunikation Eltern/Klassenleitung“ (nur Fachlehrkräfte).
 - Wer zusätzlich die HACS-Integration `elternportal` nutzt, sollte auf dieselbe `pyelternportal`-Version achten (hier 0.0.27).
 - Dieses Projekt steht in keiner Verbindung zum Eltern-Portal oder dessen Betreiber.

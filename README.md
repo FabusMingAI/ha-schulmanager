@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation and screenshots checked against **v0.18.0 (28 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation and screenshots checked against **v0.18.2 (29 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -35,7 +35,7 @@ The timetable card shows appointments from messages and attachments in day and w
 
 The first start after upgrading fetches the entire available portal archive independently of the normal lookback setting. Appointment extraction runs in the background and resumes after restarts. Backfilling preserves tasks and read state and does not send old notifications. Normal lookback resumes afterwards. Only content still available from the portal can be fetched.
 
-**Einträge verwalten** lists hidden entries and older proposals. Upcoming proposals are shown directly above the timetable. **Wiederherstellen** brings a declined proposal back for another relevance check. **Entfernen**, **Serie entfernen** and **Wiederherstellen** apply per child and survive restarts and rescans. Optional timetable lessons can also be hidden. Message appointments and holidays can be switched off per child. Day and week navigation provide access to past dates. Time overlaps are indicated.
+**Einträge verwalten** lists hidden entries, lesson changes and older proposals whose end date is at most 30 days in the past (inclusive). For a series, its last occurrence determines the cutoff; ongoing and future entries remain available. Older records are only omitted from this management list, not deleted. Hidden regular lessons remain restorable because they have no expiry date. Upcoming proposals are shown directly above the timetable. **Wiederherstellen** brings a declined proposal back for another relevance check. **Entfernen**, **Serie entfernen** and **Wiederherstellen** apply per child and survive restarts and rescans. Optional timetable lessons can also be hidden. Message appointments and holidays can be switched off per child. Day and week navigation provide access to past dates. Time overlaps are indicated.
 
 Bavarian school holidays from summer 2024 through summer 2030 are bundled offline from the official holiday order. Regular lessons pause during displayed holidays. School-specific exceptions can be accommodated by hiding entries. Dates outside this range require an update. [Official holiday order](https://www.gesetze-bayern.de/Content/Document/BayVV_2230_1_1_0_K_13479/true)
 
@@ -178,7 +178,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 **v0.18.1** fixes long dashboard loads and stalls when switching between children. Temporary lesson-change analysis reuses unchanged original evidence in a cache limited to eight entries. Source edits, timetable changes, class changes and date changes automatically trigger a fresh calculation. Task completion and timetable contents are preserved. Restart Home Assistant after updating. [Performance details and verification](docs/DASHBOARD_PERFORMANCE.md).
 
-**v0.18.0** adds optional class-register homework as persistent, completable tasks, with a separate configurable fetch interval. Enable it under the integration options → **Abruf**. The combined overview continues to open on **Stundenplan** by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.18.2** limits dated entries in **Einträge verwalten** to 30 days after their end; ongoing and future entries remain manageable. Optional class-register homework can be enabled under integration options → **Abruf**. The combined overview continues to open on **Stundenplan** by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.18.2 – 2026-11-29
+
+- Limit dated entries in **Einträge verwalten** to an end date no more than 30 days ago, inclusive. Use the last occurrence for series and keep ongoing/future entries available. Preserve stored history and restoration of undated regular lessons. Applies to standalone and embedded timetables.
+- Datierte Einträge unter **Einträge verwalten** nur bis einschließlich 30 Tage nach ihrem Ende anzeigen. Bei Serien zählt der letzte Termin; laufende/zukünftige Einträge bleiben verfügbar. Gespeicherte Historie und Wiederherstellen undatierter regulärer Stunden erhalten. Gilt für separate und eingebettete Stundenpläne.
+
 ## 0.18.1 – 2026-11-28
 
 - Speed up dashboard loading and switching between children by reusing unchanged lesson-change evidence and avoiding subject scans for unrelated archive paragraphs. Invalidate cached evidence on message edits, timetable/class changes and date changes; keep returned results isolated.

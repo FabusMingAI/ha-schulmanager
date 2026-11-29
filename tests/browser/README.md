@@ -37,3 +37,5 @@ while data refreshes preserve a selected **Alle** filter.
 Lesson-change checks cover precise lesson identity (including parallel regular Latin), source links, removal/restoration, required date confirmation, automatic expiry and desktop/mobile overflow. Backend tests additionally cover original versus AI text, class scope, archived/read sources, holidays, newer resumptions, persistence and service validation.
 
 Homework checks exercise the real unified agenda at desktop/mobile widths: source/date labels, original class-register link, deduplicated deadline, completion/reopening and overdue retention.
+
+Management-age checks cover the inclusive 30-day cutoff and day rollover, expired proposals and lesson changes, multi-day and recurring entries, future events from older messages, undated regular lesson restoration and unchanged source data in both standalone and embedded timetables at desktop/mobile widths.

@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.18.1";
+  const VERSION = "0.18.2";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -1509,7 +1509,11 @@
         for (const e of pending) html += this._scheduleEntry(c, e, null);
       }
       if (this._manageSchedule?.[c.key]) {
-        for (const e of c.schedule || []) if (e.kind==='lesson_change' && !pending.includes(e) || e.hidden || e.status === "proposed" && !pending.includes(e)) html += this._scheduleEntry(c, e, null);
+        const managedSince = addDays(today, -30);
+        for (const e of c.schedule || []) {
+          const lastDay = e.repeat_until || e.end || e.date;
+          if (lastDay >= managedSince && ((e.kind === 'lesson_change' && !pending.includes(e)) || e.hidden || (e.status === "proposed" && !pending.includes(e)))) html += this._scheduleEntry(c, e, null);
+        }
         for (const l of c.timetable || []) if (l.hidden) html += `<div class="schedule-entry">${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · Stunde ${esc(l.lesson)} ${this._scheduleButton(c, l.schedule_uid, "restore", "Wiederherstellen")}</div>`;
       }
       if (multi || this._config.show_name) html += `<div class="head"><div class="name">${esc(c.name)}</div>${c.classname ? `<div class="sub">Klasse ${esc(c.classname)}</div>` : ""}</div>`;

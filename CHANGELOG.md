@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New calendar `calendar.schule_<child>_hausaufgaben` for browsing all class-register homework, past and coming: every stored Klassenbuch entry (also ones already due at the first import) and older imported homework tasks on their due date, done ones marked ✅ and withdrawn ones marked. The open-only school calendar is unchanged.
+- Neuer Kalender `calendar.schule_<kind>_hausaufgaben` zum Blättern durch alle Klassenbuch-Hausaufgaben, vergangene und kommende: jeder gespeicherte Klassenbuch-Eintrag (auch beim ersten Import schon fällige) und ältere importierte Hausaufgaben-Aufgaben am Fälligkeitstag, erledigte mit ✅, zurückgezogene markiert. Der Schulkalender mit den offenen Fristen bleibt unverändert.
+
 ## 0.18.2 – 2026-11-29
 
 - Limit dated entries in **Einträge verwalten** to an end date no more than 30 days ago, inclusive. Use the last occurrence for series and keep ongoing/future entries available. Preserve stored history and restoration of undated regular lessons. Applies to standalone and embedded timetables.

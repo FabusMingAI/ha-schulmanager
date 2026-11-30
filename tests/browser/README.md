@@ -38,4 +38,4 @@ Lesson-change checks cover precise lesson identity (including parallel regular L
 
 Homework checks exercise the real unified agenda at desktop/mobile widths: source/date labels, original class-register link, deduplicated deadline, completion/reopening and overdue retention.
 
-Management archive checks cover active/inactive separation, historical records beyond 30 days, expired proposals, series and lesson changes, source details, read-only expired/cancelled entries, restoration of future entries/regular lessons, automatic day rollover, keyboard navigation, unchanged source data and both timetable variants at desktop/mobile widths.
+Management archive checks cover the direct archive button without duplicate active entries or view tabs, exclusion of past records, today-inclusive cutoffs, series and lesson changes, source details, read-only cancelled entries, restoration of future entries/regular lessons, automatic day rollover, keyboard navigation, unchanged source data and both timetable variants at desktop/mobile widths.

@@ -1336,7 +1336,6 @@
             data.lesson_uids=[...form.querySelectorAll('[data-change-lesson]:checked')].map(input=>input.value);
           }
           await this._call("timetable_entry", data);
-          if(data.action === "restore") this._scheduleView = {...this._scheduleView, [data.child]: "active"};
           await this._load();
         } catch (err) { this._error = err.message || String(err); }
         this._render();
@@ -1351,13 +1350,7 @@
       }));
       root.querySelectorAll("[data-schedule-manage]").forEach(el => el.addEventListener("click", () => {
         this._manageSchedule = {...this._manageSchedule,[el.dataset.scheduleManage]:!this._manageSchedule?.[el.dataset.scheduleManage]};
-        if(this._manageSchedule[el.dataset.scheduleManage]) this._scheduleView = {...this._scheduleView,[el.dataset.scheduleManage]:"active"};
         this._render();
-      }));
-      root.querySelectorAll("[data-schedule-view]").forEach(el => el.addEventListener("click", () => {
-        this._scheduleView = {...this._scheduleView,[el.dataset.child]:el.dataset.scheduleView};
-        this._render();
-        this.shadowRoot.querySelector(`[data-schedule-view="${el.dataset.scheduleView}"][data-child="${el.dataset.child}"]`)?.focus({preventScroll:true});
       }));
       root.querySelectorAll("[data-schedule-rescan]").forEach(el => el.addEventListener("click", async () => {
         el.disabled = true;
@@ -1506,27 +1499,24 @@
       this._exams = exams;
       let html = `<div class="child">`;
       const options = {messages:true,holidays:true,...c.schedule_options};
-      html += `<div class="schedule-settings"><button class="pill" data-child="${esc(c.key)}" data-schedule-option="messages" aria-pressed="${options.messages}">Mitteilungstermine ${options.messages ? "an" : "aus"}</button><button class="pill" data-child="${esc(c.key)}" data-schedule-option="holidays" aria-pressed="${options.holidays}">Ferien ${options.holidays ? "an" : "aus"}</button><button class="pill" data-schedule-manage="${esc(c.key)}">Einträge verwalten</button></div>`;
+      html += `<div class="schedule-settings"><button class="pill" data-child="${esc(c.key)}" data-schedule-option="messages" aria-pressed="${options.messages}">Mitteilungstermine ${options.messages ? "an" : "aus"}</button><button class="pill" data-child="${esc(c.key)}" data-schedule-option="holidays" aria-pressed="${options.holidays}">Ferien ${options.holidays ? "an" : "aus"}</button><button class="pill" data-schedule-manage="${esc(c.key)}" aria-expanded="${!!this._manageSchedule?.[c.key]}">Archiv</button></div>`;
       const progress = this._data.schedule_progress;
       if (progress) html += `<div class="info">Archivprüfung: ${progress.total - progress.pending} / ${progress.total} Mitteilungen · ${progress.failed} fehlgeschlagen · ${progress.unreadable} Anhänge ohne auslesbaren Text <button class="pill" data-schedule-rescan>Archiv erneut prüfen</button></div>`;
       if (options.holidays && (today < "2024-07-29" || today > "2030-09-09")) html += `<div class="info">Ferien außerhalb Juli 2024 bis September 2030 sind noch nicht hinterlegt.</div>`;
       const pending = options.messages ? (c.schedule || []).filter(e => !e.hidden && e.status === "proposed" && (e.kind==='lesson_change' ? (!e.end || e.end>=today) : (e.repeat_until || e.end || e.date) >= today)) : [];
-      if (pending.length && !this._manageSchedule?.[c.key]) {
+      if (pending.length) {
         html += `<div class="day">Relevanz bestätigen · ${esc(c.name)}</div><div class="info">${pending.some(e=>e.kind==='lesson_change')?'Bitte betroffenen Unterricht und Zeitraum prüfen. Ohne Bestätigung bleiben unklare Unterrichtsänderungen wirkungslos.':`Mitteilungen können Angebote für die ganze Klasse enthalten. Bitte bestätige, welche Termine für ${esc(c.name)} relevant sind.`}</div>`;
         for (const e of pending) html += this._scheduleEntry(c, e, null);
       }
       if (this._manageSchedule?.[c.key]) {
-        const archive = this._scheduleView?.[c.key] === "archive";
         const entries = (c.schedule || []).filter(e => e.kind !== "holiday" || e.hidden);
         const inactive = e => this._scheduleInactive(e, today) || (e.kind === "holiday" ? !options.holidays : !options.messages);
-        const activeEntries = entries.filter(e => !inactive(e));
-        const archivedEntries = entries.filter(inactive);
+        const archivedEntries = entries.filter(e => inactive(e) && !this._scheduleEnded(e, today));
         const hiddenLessons = (c.timetable || []).filter(l => l.hidden);
-        html += `<div class="schedule-settings" aria-label="Eintragsansicht"><button class="pill ${!archive?'on':''}" data-child="${esc(c.key)}" data-schedule-view="active" aria-pressed="${!archive}">Aktiv (${activeEntries.length})</button><button class="pill ${archive?'on':''}" data-child="${esc(c.key)}" data-schedule-view="archive" aria-pressed="${archive}">Archiv (${archivedEntries.length+hiddenLessons.length})</button></div>`;
-        const shown = archive ? archivedEntries : activeEntries;
-        if(!shown.length && (!archive || !hiddenLessons.length)) html += `<div class="info">${archive?'Keine archivierten Einträge.':'Keine aktiven Einträge.'}</div>`;
-        for (const e of shown) html += this._scheduleEntry(c, e, null, archive);
-        if(archive) for (const l of hiddenLessons) html += `<div class="schedule-entry">${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · Stunde ${esc(l.lesson)} ${this._scheduleButton(c, l.schedule_uid, "restore", "Wiederherstellen")}</div>`;
+        html += `<div class="day">Archiv (${archivedEntries.length+hiddenLessons.length})</div>`;
+        if(!archivedEntries.length && !hiddenLessons.length) html += `<div class="info">Keine archivierten Einträge.</div>`;
+        for (const e of archivedEntries) html += this._scheduleEntry(c, e, null, true);
+        for (const l of hiddenLessons) html += `<div class="schedule-entry">${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · Stunde ${esc(l.lesson)} ${this._scheduleButton(c, l.schedule_uid, "restore", "Wiederherstellen")}</div>`;
       }
 
       if (multi || this._config.show_name) html += `<div class="head"><div class="name">${esc(c.name)}</div>${c.classname ? `<div class="sub">Klasse ${esc(c.classname)}</div>` : ""}</div>`;
@@ -1579,9 +1569,13 @@
       });
     }
 
-    _scheduleInactive(e, today) {
+    _scheduleEnded(e, today) {
       const lastDay = e.repeat_until || e.end || (e.kind === 'lesson_change' ? null : e.date);
-      return !!(e.hidden || e.status === 'cancelled' || (lastDay && lastDay < today));
+      return !!(lastDay && lastDay < today);
+    }
+
+    _scheduleInactive(e, today) {
+      return !!(e.hidden || e.status === 'cancelled' || this._scheduleEnded(e, today));
     }
 
     _scheduleEntry(c, e, iso, archived = false) {
@@ -1594,7 +1588,7 @@
       if (open) {
         if (iso && !proposed && e.time && c.timetable.some(l => !l.hidden && l.weekday === (parseDay(iso).getDay() || 7) && l.start && l.end && e.time < l.end && (!e.time_end || e.time_end > l.start))) html += `<div class="info">Überschneidung mit Unterricht</div>`;
         html += `<div class="schedule-source">${sources || (e.kind === "holiday" ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener">Amtliche Ferienordnung Bayern</a>` : "")}${e.location ? `<br>${esc(e.location)}` : ""}${e.details ? `<br>${esc(e.details)}` : ""}${!iso ? `<br>${esc(fmtDate(e.date))}` : ""}</div>`;
-        const ended = (e.repeat_until || e.end || e.date) < (this._data.today || isoDay(new Date()));
+        const ended = this._scheduleEnded(e, this._data.today || isoDay(new Date()));
         if (e.hidden && (!archived || (!ended && e.status !== 'cancelled'))) html += this._scheduleButton(c,e.uid,"restore","Wiederherstellen");
         else if (!archived) {
           if (!proposed) html += this._scheduleButton(c,e.uid,"hide",e.weekday && e.repeat_until ? "Serie entfernen" : "Entfernen");

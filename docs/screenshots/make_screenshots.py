@@ -32,7 +32,6 @@ SHOTS = [
     ("stundenplan-relevanz.png", "stundenplan", 540, "relevance"),
     ("stundenplan-unterrichtsausfall.png", "stundenplan", 540, "lessonchanges"),
     ("hausaufgaben.png", "agenda", 540, "homework"),
-    ("stundenplan-verwaltung.png", "stundenplan", 540, "manage"),
     ("stundenplan-archiv.png", "stundenplan", 540, "manage-archive"),
     ("agenda.png", "agenda", 450, "list"),
     ("termine.png", "termine", 400, "expand"),
@@ -115,11 +114,8 @@ def main() -> None:
                 card_el.locator('[data-ag-filter="tasks"]').click()
                 assert card_el.locator(".ag-entry").count() == 3
             elif action.startswith("manage"):
-                card_el.get_by_role("button", name="Einträge verwalten", exact=True).click()
-                if action == "manage-archive":
-                    card_el.locator('[data-schedule-view="archive"]').click()
-                else:
-                    assert card_el.locator('[data-schedule-open]').count() == 1
+                card_el.get_by_role("button", name="Archiv", exact=True).click()
+                assert card_el.locator("[data-schedule-open]").count() == 1
             elif action == "list":
                 card_el.locator('[data-ag-filter="all"]').click()
             elif action == "lessonchanges":

@@ -2,7 +2,7 @@
   "name": "schulmanager-browser-tests",
   "private": true,
   "scripts": {
-    "test": "node dashboard.cjs && node agenda.cjs && node homework.cjs && node notifications.cjs && node schedule.cjs && node schedule-manage-age.cjs && node lesson-changes.cjs && node timetable-navigation.cjs && node timetable-breaks.cjs"
+    "test": "node dashboard.cjs && node agenda.cjs && node homework.cjs && node notifications.cjs && node schedule.cjs && node schedule-management.cjs && node lesson-changes.cjs && node timetable-navigation.cjs && node timetable-breaks.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

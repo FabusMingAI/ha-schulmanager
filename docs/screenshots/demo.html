@@ -185,7 +185,7 @@
   // Gefälschtes hass-Objekt: liefert nur die Demo-Daten
   window.hass = {
     callWS: async (msg) => msg.type === "eltern_portal_schulmanager/data" ? { children: msg.child ? children.filter(c => c.key === msg.child) : children, legend: LEGEND, today: TODAY, errors: [],
-        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.18.2", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
+        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.19.0", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
       : msg.type === "eltern_portal_schulmanager/task" ? (children.flatMap(c=>c.tasks).find(t=>t.id===msg.task_id&&t.source==="klassenbuch") || TASK) : msg.type === "eltern_portal_schulmanager/item" ? ITEM
       : msg.type === "eltern_portal_schulmanager/event_links" ? { ics: "#ics", google: "#google" } : {},
     callService: async (domain, service, data) => {
@@ -195,6 +195,9 @@
         if (entry) {
           if (data.action === "confirm") entry.status = "confirmed";
           else entry.hidden = data.action === "hide";
+        } else {
+          const lesson=child.timetable?.find(l=>l.schedule_uid===data.event_id);
+          if(lesson)lesson.hidden=data.action==='hide';
         }
       }
       if(service === "update_task") {const task=children.flatMap(c=>c.tasks).find(t=>t.id===data.task_id);if(task)Object.assign(task,data);}
@@ -239,6 +242,11 @@
     max.tasks=[{id:"hausaufgabe-maths",child:"max",title:"Mathematik: Buch S. 42, Nr. 3–5",type:"aufgabe",source:"klassenbuch",status:"offen",due:"2026-10-06",published:TODAY}];
     anna.items=[];max.items=[];anna.unread=0;max.unread=0;
     anna.events=[{uid:"frist-hausaufgabe-demo",task_id:"hausaufgabe-demo",date:"2026-10-07",title:"Kunst: Modell fertigstellen",category:"frist_aufgabe"}];max.events=[];
+  }
+  if(q.get("manage")==="1") {
+    anna.schedule.push({uid:"past-concert",kind:"message",title:"Sommerkonzert",date:"2026-09-20",status:"confirmed",sources:[{title:"Einladung zum Konzert",url:"https://example.org/konzert"}]},
+      {uid:"declined-course",kind:"message",title:"Robotikkurs · nicht relevant",date:"2026-10-08",status:"proposed",hidden:true,sources:[{title:"Kursangebot",url:"https://example.org/kurs"}]});
+    anna.timetable[0].hidden=true;anna.timetable[0].schedule_uid="demo-hidden-lesson";
   }
   const s = document.createElement("script");
   s.src = "../../custom_components/eltern_portal_schulmanager/www/eltern-portal-schulmanager-card.js";

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Replace **Einträge verwalten** with a direct **Archiv** button; keep active entries in the timetable without a duplicate list. Show hidden/cancelled entries only through their last day; exclude past records from the archive without deleting stored data. Keep archived details/source links readable and restore hidden future entries and regular lessons through the existing persistent controls. Disable obsolete actions on expired/cancelled entries and keep current relevance prompts available above the timetable.
+- **Einträge verwalten** durch einen direkten **Archiv**-Knopf ersetzen; aktive Einträge ausschließlich im Stundenplan anzeigen. Ausgeblendete/abgesagte Einträge nur bis einschließlich ihres letzten Tages im Archiv anzeigen; vergangene Einträge ausblenden, ohne gespeicherte Daten zu löschen. Archivdetails/Quellen lesbar halten und ausgeblendete künftige Einträge sowie reguläre Stunden über die bestehenden dauerhaften Aktionen wiederherstellen. Überholte Aktionen bei abgelaufenen/abgesagten Einträgen deaktivieren und aktuelle Relevanzvorschläge weiterhin direkt über dem Stundenplan anzeigen.
+
 ## 0.18.2 – 2026-11-29
 
 - Limit dated entries in **Einträge verwalten** to an end date no more than 30 days ago, inclusive. Use the last occurrence for series and keep ongoing/future entries available. Preserve stored history and restoration of undated regular lessons. Applies to standalone and embedded timetables.

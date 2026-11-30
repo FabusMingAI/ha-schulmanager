@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Split timetable entry management into **Aktiv** (default) and **Archiv**. Automatically classify hidden, cancelled and expired entries as inactive, including older history beyond the former 30-day cutoff. Keep archived details/source links readable and restore hidden future entries and regular lessons through the existing persistent controls. Disable obsolete actions on expired/cancelled entries and avoid duplicate proposals in management.
+- Stundenplanverwaltung in **Aktiv** (Standard) und **Archiv** trennen. Ausgeblendete, abgesagte und abgelaufene Einträge automatisch archivieren, einschließlich älterer Historie jenseits der bisherigen 30-Tage-Grenze. Archivdetails/Quellen lesbar halten und ausgeblendete künftige Einträge sowie reguläre Stunden über die bestehenden dauerhaften Aktionen wiederherstellen. Überholte Aktionen bei abgelaufenen/abgesagten Einträgen deaktivieren und Vorschläge in der Verwaltung nur einmal anzeigen.
+
 ## 0.18.2 – 2026-11-29
 
 - Limit dated entries in **Einträge verwalten** to an end date no more than 30 days ago, inclusive. Use the last occurrence for series and keep ongoing/future entries available. Preserve stored history and restoration of undated regular lessons. Applies to standalone and embedded timetables.

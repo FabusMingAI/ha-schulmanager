@@ -635,6 +635,27 @@ async def test_card_registered_as_lovelace_resource(hass: HomeAssistant, hass_cl
     assert (await resp.read()).startswith(b"\x89PNG")
 
 
+async def _dashboard_once(hass: HomeAssistant, ready, timeout: float = 8.0):
+    """Wait until the "Schule" dashboard satisfies ready(cfg): the integration rebuilds it
+    2 s after each (re)load, so a fixed sleep just above that races a slower reload."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while True:
+        await hass.async_block_till_done()
+        dashes = hass.data["lovelace"].dashboards
+        cfg = None
+        if "dashboard-schule" in dashes:
+            try:
+                cfg = await dashes["dashboard-schule"].async_load(False)
+            except Exception:  # noqa: BLE001 - not written yet
+                cfg = None
+        if cfg is not None and ready(cfg):
+            return cfg
+        if loop.time() > deadline:
+            raise AssertionError(f"dashboard not ready: {cfg}")
+        await asyncio.sleep(0.2)
+
+
 async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_dir) -> None:
     """Dashboard „Schule“: Reiter je Kind, Umschalten, Schutz eigener Änderungen."""
     import os
@@ -652,13 +673,9 @@ async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_d
     )
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
-    await asyncio.sleep(2.2)  # Dashboard wird kurz nach dem Start erzeugt
-    for _ in range(5):
-        await hass.async_block_till_done()
     m = entry.runtime_data
+    cfg = await _dashboard_once(hass, lambda c: len(c.get("views", [])) == 1 + len(m.children))
     dashes = hass.data["lovelace"].dashboards
-    assert "dashboard-schule" in dashes
-    cfg = await dashes["dashboard-schule"].async_load(False)
     titles = [v["title"] for v in cfg["views"]]
     assert titles[0] == "Übersicht" and len(titles) == 1 + len(m.children), titles
     overview = json.dumps(cfg["views"][0])
@@ -687,11 +704,8 @@ async def test_dashboard_tabs_single_and_protection(hass: HomeAssistant, media_d
 
     # bewusste Wahl „Eine Seite“ in den Einstellungen überschreibt
     hass.config_entries.async_update_entry(entry, options={**entry.options, "dashboard": "single"})
-    await asyncio.sleep(2.2)  # Dashboard wird kurz nach dem Start erzeugt
-    for _ in range(5):
-        await hass.async_block_till_done()
+    cfg = await _dashboard_once(hass, lambda c: len(c.get("views", [])) == 1)
     m = entry.runtime_data
-    cfg = await dashes["dashboard-schule"].async_load(False)
     assert len(cfg["views"]) == 1 and "schulmanager-agenda" in json.dumps(cfg)
     assert sum(c["type"] == "custom:eltern-portal-schulmanager-agenda" for section in cfg["views"][0]["sections"] for c in section["cards"]) == 1
 

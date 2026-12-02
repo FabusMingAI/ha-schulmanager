@@ -2249,9 +2249,7 @@ class SchulManager:
                 tid = "hausaufgabe-" + uid
                 active.add(tid)
                 given = date.fromisoformat(day)
-                last = date.fromisoformat(entry["due"]) if entry.get("due") else given + timedelta(days=1)
-                while not entry.get("due") and (last.isoweekday() > 5 or in_holidays(last)):
-                    last += timedelta(days=1)
+                last = self._homework_deadline(given, entry.get("due"))
                 # Do not flood a first import with historical overdue homework.
                 if tid not in self.tasks and last < today:
                     continue
@@ -2277,6 +2275,59 @@ class SchulManager:
         plan["days"] = {d:e for d,e in sorted(plan["days"].items()) if d >= oldest or d in open_days}
         plan["updated"] = dt_util.now().isoformat()
         return fresh
+
+    @staticmethod
+    def _homework_deadline(given: date, due: str | None) -> date:
+        """The due date, or without one the next school day after the entry."""
+        if due:
+            return date.fromisoformat(due)
+        last = given + timedelta(days=1)
+        while last.isoweekday() > 5 or in_holidays(last):
+            last += timedelta(days=1)
+        return last
+
+    def homework_history(self, child: str) -> list[dict[str, Any]]:
+        """All homework for browsing: every entry of the stored Klassenbuch days (past and coming,
+        including ones never imported as tasks because they were already due) plus older imported
+        tasks whose day is no longer stored. Done/withdrawn come from the matching task."""
+        tasks = {t["id"]: t for t in self.child_tasks(child, include_done=True) if t.get("source") == "klassenbuch"}
+        portal = self.children.get(child, {}).get("portal_url") or ""
+        out: list[dict[str, Any]] = []
+
+        def row(day: str, uid: str, subject: str | None, teacher: str | None, text: str, due: str | None) -> None:
+            task = tasks.get("hausaufgabe-" + uid, {})
+            given = date.fromisoformat(day)
+            out.append({
+                "uid": uid,
+                "task_id": task.get("id"),
+                "given": day,
+                "due": due,
+                "deadline": self._homework_deadline(given, due).isoformat(),
+                "subject": subject,
+                "teacher": teacher,
+                "text": text,
+                "done": task.get("status") == STATUS_DONE,
+                "removed": bool(task.get("source_removed")),
+                "url": urljoin(portal, "service/klassenbuch?cur_date=" + given.strftime("%d.%m.%Y")) if portal else None,
+            })
+
+        seen = set()
+        for day, entries in self.data["homework"].get(child, {}).get("days", {}).items():
+            counts: dict[str | None, int] = {}
+            for entry in entries:
+                group = entry.get("subject")
+                occurrence = counts.get(group, 0)
+                counts[group] = occurrence + 1
+                if not entry.get("homework"):
+                    continue
+                uid = self._homework_uid(child, day, {**entry, "occurrence": occurrence})
+                seen.add("hausaufgabe-" + uid)
+                row(day, uid, entry.get("subject"), entry.get("teacher"), entry["homework"], entry.get("due"))
+        for tid, t in tasks.items():
+            if tid not in seen and t.get("given"):
+                row(t["given"], tid.removeprefix("hausaufgabe-"), t.get("subject"), t.get("teacher"),
+                    t.get("homework_text") or t.get("title") or "", t.get("due"))
+        return sorted(out, key=lambda h: (h["deadline"], h["subject"] or "", h["given"]))
 
     def child_homework(self, child: str, include_done: bool = False) -> list[dict[str, Any]]:
         """Homework stays open until the user completes it, including overdue tasks."""

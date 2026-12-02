@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.20.0 – 2026-12-02
+
+- New calendar `calendar.schule_<child>_hausaufgaben` for browsing all class-register homework, past and coming: every stored Klassenbuch entry (also ones already due at the first import) and older imported homework tasks on their due date, done ones marked ✅ and withdrawn ones marked. The open-only school calendar is unchanged. No dashboard tab or card is added automatically; display the calendar using Home Assistant’s calendar view or a manually configured calendar card. Without class-register homework the new calendar stays empty.
+- Neuer Kalender `calendar.schule_<kind>_hausaufgaben` zum Blättern durch alle Klassenbuch-Hausaufgaben, vergangene und kommende: jeder gespeicherte Klassenbuch-Eintrag (auch beim ersten Import schon fällige) und ältere importierte Hausaufgaben-Aufgaben am Fälligkeitstag, erledigte mit ✅, zurückgezogene markiert. Der Schulkalender mit den offenen Fristen bleibt unverändert. Es wird kein Dashboard-Reiter und keine Karte automatisch hinzugefügt; zur Anzeige dienen die Home-Assistant-Kalenderansicht oder eine selbst konfigurierte Kalenderkarte. Ohne Klassenbuch-Hausaufgaben bleibt der neue Kalender leer.
+
+- Add regression coverage for empty homework calendars and multiple lessons of the same subject. Keep the existing archive browser test in week view so its selectors cannot accidentally match active day-detail entries.
+- Regressionstests für leere Hausaufgaben-Kalender und mehrere Stunden desselben Fachs ergänzen. Den vorhandenen Archiv-Browsertest ausdrücklich in der Wochenansicht ausführen, damit seine Selektoren keine aktiven Einträge der Tagesdetails erfassen.
+
 ## 0.19.0 – 2026-11-30
 
 - Replace **Einträge verwalten** with a direct **Archiv** button; keep active entries in the timetable without a duplicate list. Show hidden/cancelled entries only through their last day; exclude past records from the archive without deleting stored data. Keep archived details/source links readable and restore hidden future entries and regular lessons through the existing persistent controls. Disable obsolete actions on expired/cancelled entries and keep current relevance prompts available above the timetable.

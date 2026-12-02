@@ -280,3 +280,85 @@ async def test_homework_fetch_opt_in_throttle_and_invalid_response(manager, aioc
 def test_klassenbuch_tolerates_extra_table_cells():
     page = _page(date(2026,11,30),date(2026,12,2)).replace('<td>Hausaufgabe</td>', '<td>Hausaufgabe</td>').replace('</td></tr>', '</td><td>Zusatzspalte</td></tr>')
     assert parse_klassenbuch(page)["entries"][0]["homework"]
+
+
+async def test_homework_history_and_calendar(hass: HomeAssistant, manager):
+    """Browsing: past (never imported), done, withdrawn and coming homework, plus older tasks."""
+    from custom_components.eltern_portal_schulmanager.calendar import HomeworkCalendar
+
+    m = manager
+    m.children["anna"]["portal_url"] = "https://bspgym.eltern-portal.org/"
+    now = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)   # a Friday
+    with patch("custom_components.eltern_portal_schulmanager.manager.dt_util.now", return_value=now):
+        # already due before the first import: no task, but still in the history
+        m._merge_homework("anna", {"2026-11-16": [assignment("Altes Blatt", due="2026-11-18", subject="Physik")]})
+        assert not m.child_tasks("anna")
+        # imported: one done, one withdrawn later, one without date given on Friday
+        m._merge_homework("anna", {"2026-11-26": [assignment("Plakat", due="2026-12-01"),
+                                                   assignment("Vokabeln", due="2026-11-30", subject="Englisch")],
+                                   "2026-11-27": [assignment("Lesen", due=None, subject="Deutsch")]})
+        tasks = {t["subject"]: t for t in m.child_tasks("anna")}
+        m.update_task(tasks["Englisch"]["id"], status="erledigt")
+        m._merge_homework("anna", {"2026-11-26": [assignment("Plakat", due="2026-12-01")]})   # Vokabeln withdrawn
+        # an older open task whose day has left the stored window
+        old = m._ensure_task("hausaufgabe-oldtask", None, title="Geschichte: Referat", type_="aufgabe",
+                             due="2026-12-10", source="klassenbuch", details="Referat")
+        old.update(child="anna", given="2026-09-30", subject="Geschichte", homework_text="Referat")
+        history = m.homework_history("anna")
+    rows = {h["subject"]: h for h in history}
+    assert [h["subject"] for h in history] == ["Physik", "Deutsch", "Englisch", "Kunst", "Geschichte"]   # by deadline
+    assert rows["Physik"]["task_id"] is None and not rows["Physik"]["done"]
+    assert rows["Deutsch"]["due"] is None and rows["Deutsch"]["deadline"] == "2026-11-30"    # Friday -> Monday
+    assert rows["Kunst"]["url"] == "https://bspgym.eltern-portal.org/service/klassenbuch?cur_date=26.11.2026"
+    assert rows["Geschichte"]["given"] == "2026-09-30" and rows["Geschichte"]["task_id"] == "hausaufgabe-oldtask"
+    # withdrawn by the teacher: still listed (from its task), marked, with the parent's status
+    assert rows["Englisch"]["removed"] and rows["Englisch"]["done"]
+    m.complete_task(tasks["Kunst"]["id"], True)
+    assert {h["subject"]: h for h in m.homework_history("anna")}["Kunst"]["done"]
+
+    cal = HomeworkCalendar(m, "anna")
+    cal.hass = hass
+    events = await cal.async_get_events(hass, datetime(2026, 11, 1, tzinfo=timezone.utc),
+                                        datetime(2026, 12, 31, tzinfo=timezone.utc))
+    by_summary = {e.summary: e for e in events}
+    assert "📚 Physik: Altes Blatt" in by_summary
+    assert "✅ Kunst: Plakat" in by_summary
+    assert "✅ Englisch: Vokabeln (nicht mehr eingetragen)" in by_summary
+    lesen = by_summary["📚 Deutsch: Lesen"]
+    assert lesen.start == date(2026, 11, 30)
+    assert "Ohne Datum, angezeigt am nächsten Schultag" in lesen.description
+    assert "Aufgegeben: 27.11.2026" in lesen.description and "Lehrkraft: Frau Beispiel" in lesen.description
+    # a week's window shows only that week
+    week = await cal.async_get_events(hass, datetime(2026, 11, 16, tzinfo=timezone.utc),
+                                      datetime(2026, 11, 22, tzinfo=timezone.utc))
+    assert [e.summary for e in week] == ["📚 Physik: Altes Blatt"]
+
+
+async def test_homework_calendar_without_homework(hass: HomeAssistant, manager):
+    """Children without class-register homework have an empty usable calendar."""
+    from custom_components.eltern_portal_schulmanager.calendar import HomeworkCalendar
+
+    assert not manager._homework_due("demo")
+    assert manager.homework_history("anna") == []
+    cal = HomeworkCalendar(manager, "anna")
+    cal.hass = hass
+    assert cal.event is None
+    assert await cal.async_get_events(hass, dt_util.now(), dt_util.now() + timedelta(days=7)) == []
+
+
+def test_homework_history_preserves_same_subject_occurrences(manager):
+    """Two lessons of one subject retain their own task IDs and completion state."""
+    now = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
+    with patch("custom_components.eltern_portal_schulmanager.manager.dt_util.now", return_value=now):
+        manager._merge_homework("anna", {"2026-11-27": [
+            assignment("Erstes Blatt", due="2026-11-30", subject="Mathematik"),
+            assignment("Zweites Blatt", due="2026-11-30", subject="Mathematik"),
+        ]})
+    tasks = {t["homework_text"]: t for t in manager.child_tasks("anna")}
+    manager.complete_task(tasks["Zweites Blatt"]["id"], True)
+    history = {h["text"]: h for h in manager.homework_history("anna")}
+    assert len(history) == 2
+    for text, task in tasks.items():
+        assert history[text]["task_id"] == task["id"]
+    assert not history["Erstes Blatt"]["done"]
+    assert history["Zweites Blatt"]["done"]

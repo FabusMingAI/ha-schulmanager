@@ -1,4 +1,8 @@
-"""Kalender „Schule <Kind>“: Fristen, Termine aus Briefen, Schulaufgaben aus dem Portal."""
+"""Kalender „Schule <Kind>“: Fristen, Termine aus Briefen, Schulaufgaben aus dem Portal.
+
+Dazu je Kind ein Kalender „Hausaufgaben“ mit allen Hausaufgaben aus dem Klassenbuch,
+auch erledigten und vergangenen, zum Blättern.
+"""
 
 from __future__ import annotations
 
@@ -23,7 +27,10 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     manager = entry.runtime_data
-    async_add_entities(SchulCalendar(manager, child) for child in manager.children)
+    async_add_entities(
+        [SchulCalendar(manager, child) for child in manager.children]
+        + [HomeworkCalendar(manager, child) for child in manager.children]
+    )
 
 
 def _as_dt(value: date | datetime) -> datetime:
@@ -71,4 +78,39 @@ class SchulCalendar(SchulEntity, CalendarEntity):
         ]
 
 
-__all__ = ["SchulCalendar", "timedelta"]
+class HomeworkCalendar(SchulCalendar):
+    """Alle Hausaufgaben eines Kindes am Fälligkeitstag, erledigte mit ✅ (#53)."""
+
+    def __init__(self, manager: SchulManager, child: str) -> None:
+        SchulEntity.__init__(self, manager, child, "hausaufgaben")
+        self._attr_icon = "mdi:book-open-page-variant"
+
+    def _events(self) -> list[CalendarEvent]:
+        events = []
+        for h in self.manager.homework_history(self.child):
+            first = h["text"].splitlines()[0] if h["text"] else ""
+            title = f"{h['subject']}: {first}" if h["subject"] else first
+            mark = "✅" if h["done"] else "📚"
+            note = " (nicht mehr eingetragen)" if h["removed"] else ""
+            details = [h["text"]]
+            if h["teacher"]:
+                details.append(f"Lehrkraft: {h['teacher']}")
+            details.append(f"Aufgegeben: {date.fromisoformat(h['given']):%d.%m.%Y}")
+            if not h["due"]:
+                details.append("Ohne Datum, angezeigt am nächsten Schultag")
+            if h["url"]:
+                details.append(h["url"])
+            day = date.fromisoformat(h["deadline"])
+            events.append(
+                CalendarEvent(
+                    start=day,
+                    end=day + timedelta(days=1),
+                    summary=f"{mark} {title}{note}",
+                    description="\n".join(details),
+                    uid=f"hausaufgabe-{h['uid']}",
+                )
+            )
+        return events
+
+
+__all__ = ["HomeworkCalendar", "SchulCalendar", "timedelta"]

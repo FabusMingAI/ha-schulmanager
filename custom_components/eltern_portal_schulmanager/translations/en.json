@@ -258,6 +258,9 @@
     "calendar": {
       "kalender": {
         "name": "Calendar"
+      },
+      "hausaufgaben": {
+        "name": "Homework"
       }
     }
   },

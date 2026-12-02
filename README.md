@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation and screenshots checked against **v0.19.0 (30 November 2026)**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation updated for **v0.20.0 (2 December 2026)**; dashboard screenshots remain from **v0.19.0**, since this release adds no dashboard UI. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -180,7 +180,7 @@ Download the source archive of the [latest release](https://github.com/FabusMing
 
 **v0.18.1** fixes long dashboard loads and stalls when switching between children. Temporary lesson-change analysis reuses unchanged original evidence in a cache limited to eight entries. Source edits, timetable changes, class changes and date changes automatically trigger a fresh calculation. Task completion and timetable contents are preserved. Restart Home Assistant after updating. [Performance details and verification](docs/DASHBOARD_PERFORMANCE.md).
 
-**v0.19.0** replaces **Einträge verwalten** with **Archiv**. Active entries remain in the timetable; the archive shows inactive entries only through their last day. Source details and restoration remain available without deleting stored history. Optional class-register homework can be enabled under integration options → **Abruf**. The combined overview continues to open on **Stundenplan** by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
+**v0.20.0** adds a separate homework calendar per child for browsing past and coming class-register homework, including completed and withdrawn assignments. It adds no dashboard tab or card automatically. Use Home Assistant’s calendar view or add a calendar card yourself; without class-register homework the calendar stays empty. The timetable archive from v0.19.0 remains unchanged. Optional class-register homework can be enabled under integration options → **Abruf**. The combined overview continues to open on **Stundenplan** by default. Custom dashboards and the previous cards remain supported. See the latest release page for the published version and the changelog for release history and unreleased changes. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), [Changelog](CHANGELOG.md)
 
 Since v0.14.8, the integration includes the Bronze/Silver technical self-assessment with live setup validation, reauthentication, credential changes, availability reporting, retryable reminders, privacy-preserving diagnostics and enforced test coverage. The integration retains its Custom classification.
 

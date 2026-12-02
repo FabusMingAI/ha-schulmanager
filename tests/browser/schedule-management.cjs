@@ -1,4 +1,5 @@
 // Inactive records are archived, with no source mutations and no dead actions.
+// Use week view so archive selectors cannot also match active day-detail entries.
 const {chromium}=require('playwright');const assert=require('node:assert/strict');const path=require('node:path');
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});try{for(const width of [1280,390])for(const type of ['stundenplan','agenda']){
  const p=await b.newPage({viewport:{width,height:1100}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -16,7 +17,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
    record('resume','2026-09-01',{kind:'lesson_change',effect:'resume'}),record('hidden-change','2026-09-01',{kind:'lesson_change',hidden:true}),
    record('past-holiday','2026-09-01',{kind:'holiday'}),record('hidden-holiday','2026-12-24',{kind:'holiday',hidden:true})
   ]};
-  window.calls=[];window.fixture={today:'2026-11-30',children:[child]};window.before=JSON.stringify(fixture.children);window.card=document.createElement('eltern-portal-schulmanager-'+type);card.setConfig({child:'anna'});card._data=fixture;card._hass={callService:async(domain,service,data)=>{calls.push({service,data});if(data.action==='restore'){const record=child.schedule.find(e=>e.uid===data.event_id)||child.timetable.find(l=>l.schedule_uid===data.event_id);record.hidden=false;}}};card._subscribe=()=>{};card._load=async()=>{};document.body.append(card);card._render();
+  window.calls=[];window.fixture={today:'2026-11-30',children:[child]};window.before=JSON.stringify(fixture.children);window.card=document.createElement('eltern-portal-schulmanager-'+type);card.setConfig({child:'anna',view:'week'});card._data=fixture;card._hass={callService:async(domain,service,data)=>{calls.push({service,data});if(data.action==='restore'){const record=child.schedule.find(e=>e.uid===data.event_id)||child.timetable.find(l=>l.schedule_uid===data.event_id);record.hidden=false;}}};card._subscribe=()=>{};card._load=async()=>{};document.body.append(card);card._render();
  },type);
  const root=p.locator('eltern-portal-schulmanager-'+type);const plan=type==='agenda'?root.locator('eltern-portal-schulmanager-agenda-plan'):root;
  const archiveButton=()=>plan.getByRole('button',{name:'Archiv',exact:true});

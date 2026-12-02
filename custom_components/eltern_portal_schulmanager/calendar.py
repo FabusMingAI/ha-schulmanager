@@ -97,7 +97,7 @@ class HomeworkCalendar(SchulCalendar):
                 details.append(f"Lehrkraft: {h['teacher']}")
             details.append(f"Aufgegeben: {date.fromisoformat(h['given']):%d.%m.%Y}")
             if not h["due"]:
-                details.append("Ohne Datum, fällig zur nächsten Stunde")
+                details.append("Ohne Datum, angezeigt am nächsten Schultag")
             if h["url"]:
                 details.append(h["url"])
             day = date.fromisoformat(h["deadline"])

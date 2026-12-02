@@ -325,9 +325,40 @@ async def test_homework_history_and_calendar(hass: HomeAssistant, manager):
     assert "✅ Kunst: Plakat" in by_summary
     assert "✅ Englisch: Vokabeln (nicht mehr eingetragen)" in by_summary
     lesen = by_summary["📚 Deutsch: Lesen"]
-    assert lesen.start == date(2026, 11, 30) and "Ohne Datum" in lesen.description
+    assert lesen.start == date(2026, 11, 30)
+    assert "Ohne Datum, angezeigt am nächsten Schultag" in lesen.description
     assert "Aufgegeben: 27.11.2026" in lesen.description and "Lehrkraft: Frau Beispiel" in lesen.description
     # a week's window shows only that week
     week = await cal.async_get_events(hass, datetime(2026, 11, 16, tzinfo=timezone.utc),
                                       datetime(2026, 11, 22, tzinfo=timezone.utc))
     assert [e.summary for e in week] == ["📚 Physik: Altes Blatt"]
+
+
+async def test_homework_calendar_without_homework(hass: HomeAssistant, manager):
+    """Children without class-register homework have an empty usable calendar."""
+    from custom_components.eltern_portal_schulmanager.calendar import HomeworkCalendar
+
+    assert not manager._homework_due("demo")
+    assert manager.homework_history("anna") == []
+    cal = HomeworkCalendar(manager, "anna")
+    cal.hass = hass
+    assert cal.event is None
+    assert await cal.async_get_events(hass, dt_util.now(), dt_util.now() + timedelta(days=7)) == []
+
+
+def test_homework_history_preserves_same_subject_occurrences(manager):
+    """Two lessons of one subject retain their own task IDs and completion state."""
+    now = datetime(2026, 11, 27, 12, tzinfo=timezone.utc)
+    with patch("custom_components.eltern_portal_schulmanager.manager.dt_util.now", return_value=now):
+        manager._merge_homework("anna", {"2026-11-27": [
+            assignment("Erstes Blatt", due="2026-11-30", subject="Mathematik"),
+            assignment("Zweites Blatt", due="2026-11-30", subject="Mathematik"),
+        ]})
+    tasks = {t["homework_text"]: t for t in manager.child_tasks("anna")}
+    manager.complete_task(tasks["Zweites Blatt"]["id"], True)
+    history = {h["text"]: h for h in manager.homework_history("anna")}
+    assert len(history) == 2
+    for text, task in tasks.items():
+        assert history[text]["task_id"] == task["id"]
+    assert not history["Erstes Blatt"]["done"]
+    assert history["Zweites Blatt"]["done"]

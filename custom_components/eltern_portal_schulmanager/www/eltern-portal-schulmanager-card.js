@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.18.2";
+  const VERSION = "0.19.0";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -1499,7 +1499,7 @@
       this._exams = exams;
       let html = `<div class="child">`;
       const options = {messages:true,holidays:true,...c.schedule_options};
-      html += `<div class="schedule-settings"><button class="pill" data-child="${esc(c.key)}" data-schedule-option="messages" aria-pressed="${options.messages}">Mitteilungstermine ${options.messages ? "an" : "aus"}</button><button class="pill" data-child="${esc(c.key)}" data-schedule-option="holidays" aria-pressed="${options.holidays}">Ferien ${options.holidays ? "an" : "aus"}</button><button class="pill" data-schedule-manage="${esc(c.key)}">Einträge verwalten</button></div>`;
+      html += `<div class="schedule-settings"><button class="pill" data-child="${esc(c.key)}" data-schedule-option="messages" aria-pressed="${options.messages}">Mitteilungstermine ${options.messages ? "an" : "aus"}</button><button class="pill" data-child="${esc(c.key)}" data-schedule-option="holidays" aria-pressed="${options.holidays}">Ferien ${options.holidays ? "an" : "aus"}</button><button class="pill" data-schedule-manage="${esc(c.key)}" aria-expanded="${!!this._manageSchedule?.[c.key]}">Archiv</button></div>`;
       const progress = this._data.schedule_progress;
       if (progress) html += `<div class="info">Archivprüfung: ${progress.total - progress.pending} / ${progress.total} Mitteilungen · ${progress.failed} fehlgeschlagen · ${progress.unreadable} Anhänge ohne auslesbaren Text <button class="pill" data-schedule-rescan>Archiv erneut prüfen</button></div>`;
       if (options.holidays && (today < "2024-07-29" || today > "2030-09-09")) html += `<div class="info">Ferien außerhalb Juli 2024 bis September 2030 sind noch nicht hinterlegt.</div>`;
@@ -1509,13 +1509,16 @@
         for (const e of pending) html += this._scheduleEntry(c, e, null);
       }
       if (this._manageSchedule?.[c.key]) {
-        const managedSince = addDays(today, -30);
-        for (const e of c.schedule || []) {
-          const lastDay = e.repeat_until || e.end || e.date;
-          if (lastDay >= managedSince && ((e.kind === 'lesson_change' && !pending.includes(e)) || e.hidden || (e.status === "proposed" && !pending.includes(e)))) html += this._scheduleEntry(c, e, null);
-        }
-        for (const l of c.timetable || []) if (l.hidden) html += `<div class="schedule-entry">${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · Stunde ${esc(l.lesson)} ${this._scheduleButton(c, l.schedule_uid, "restore", "Wiederherstellen")}</div>`;
+        const entries = (c.schedule || []).filter(e => e.kind !== "holiday" || e.hidden);
+        const inactive = e => this._scheduleInactive(e, today) || (e.kind === "holiday" ? !options.holidays : !options.messages);
+        const archivedEntries = entries.filter(e => inactive(e) && !this._scheduleEnded(e, today));
+        const hiddenLessons = (c.timetable || []).filter(l => l.hidden);
+        html += `<div class="day">Archiv (${archivedEntries.length+hiddenLessons.length})</div>`;
+        if(!archivedEntries.length && !hiddenLessons.length) html += `<div class="info">Keine archivierten Einträge.</div>`;
+        for (const e of archivedEntries) html += this._scheduleEntry(c, e, null, true);
+        for (const l of hiddenLessons) html += `<div class="schedule-entry">${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · Stunde ${esc(l.lesson)} ${this._scheduleButton(c, l.schedule_uid, "restore", "Wiederherstellen")}</div>`;
       }
+
       if (multi || this._config.show_name) html += `<div class="head"><div class="name">${esc(c.name)}</div>${c.classname ? `<div class="sub">Klasse ${esc(c.classname)}</div>` : ""}</div>`;
       // Tagesauswahl Mo–Fr (+ Tage aus dem Vertretungsplan)
       html += `<div class="bar">`;
@@ -1566,7 +1569,16 @@
       });
     }
 
-    _scheduleEntry(c, e, iso) {
+    _scheduleEnded(e, today) {
+      const lastDay = e.repeat_until || e.end || (e.kind === 'lesson_change' ? null : e.date);
+      return !!(lastDay && lastDay < today);
+    }
+
+    _scheduleInactive(e, today) {
+      return !!(e.hidden || e.status === 'cancelled' || this._scheduleEnded(e, today));
+    }
+
+    _scheduleEntry(c, e, iso, archived = false) {
       const key = `${c.key}:${e.uid}:${iso || "manage"}`;
       const open = this._scheduleOpen === key;
       const proposed = e.status === "proposed";
@@ -1576,12 +1588,13 @@
       if (open) {
         if (iso && !proposed && e.time && c.timetable.some(l => !l.hidden && l.weekday === (parseDay(iso).getDay() || 7) && l.start && l.end && e.time < l.end && (!e.time_end || e.time_end > l.start))) html += `<div class="info">Überschneidung mit Unterricht</div>`;
         html += `<div class="schedule-source">${sources || (e.kind === "holiday" ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener">Amtliche Ferienordnung Bayern</a>` : "")}${e.location ? `<br>${esc(e.location)}` : ""}${e.details ? `<br>${esc(e.details)}` : ""}${!iso ? `<br>${esc(fmtDate(e.date))}` : ""}</div>`;
-        if (e.hidden) html += this._scheduleButton(c,e.uid,"restore","Wiederherstellen");
-        else {
+        const ended = this._scheduleEnded(e, this._data.today || isoDay(new Date()));
+        if (e.hidden && (!archived || (!ended && e.status !== 'cancelled'))) html += this._scheduleButton(c,e.uid,"restore","Wiederherstellen");
+        else if (!archived) {
           if (!proposed) html += this._scheduleButton(c,e.uid,"hide",e.weekday && e.repeat_until ? "Serie entfernen" : "Entfernen");
         }
       }
-      if (proposed && !e.hidden) {
+      if (proposed && !e.hidden && !archived) {
         if(e.kind==='lesson_change'){
           const lessons=(c.timetable||[]).filter(l=>(e.lesson_uids||[]).includes(l.schedule_uid));
           html+=`<form class="lesson-change-form"><label>Ab <input type="date" data-change-start required value="${esc(e.date)}" aria-label="Unterrichtsänderung ab"></label><label>Bis einschließlich <input type="date" data-change-end ${e.effect==='cancel'?'required':''} value="${esc(e.end||'')}" aria-label="Unterrichtsänderung bis"></label><div>Betroffener Unterricht:</div>${lessons.map(l=>`<label><input type="checkbox" data-change-lesson value="${esc(l.schedule_uid)}" ${(e.subjects||[]).length===1?'checked':''}>${esc(fullName(l.subject))} · ${esc(WD[l.weekday])} · ${esc(l.lesson)}. Stunde</label>`).join('')}${e.needs_period?'<div class="info">Der Zeitraum ist aus der Mitteilung nicht eindeutig. Bitte Anfang und Ende prüfen.</div>':''}${this._scheduleButton(c,e.uid,'confirm','Unterrichtsänderung übernehmen')}</form>`;

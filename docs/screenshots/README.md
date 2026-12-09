@@ -61,3 +61,5 @@ The v0.17.0 lesson-change image uses `demo.html?card=stundenplan&lessonchanges=1
 The v0.18.0 homework preview uses `demo.html?card=agenda&homework=1`. The fictional long-term art project, undated vocabulary and mathematics assignment use the normal task controls; their calendar deadline copy is suppressed in the combined list.
 
 The management previews use `demo.html?card=stundenplan&manage=1`. The **Archiv** button directly opens a fictional declined course and hidden lesson, excluding the expired concert; the active appointment remains in the timetable. Captures stop above the day buttons without changing the runtime layout.
+
+The v0.20.1 local-suggestions preview uses `demo.html?card=stundenplan&pending=1&fallback=1`. It shows the archive counters and fictional proposals after an AI failure; it has no live AI connection.

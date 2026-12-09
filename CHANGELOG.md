@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.20.1 – 2026-12-09
+
 - When AI archive analysis fails, show explicit dates found by local rules as suggestions if that message has no saved appointments. Preserve existing appointments and decisions, and show how many messages produced local suggestions. Retry previous AI failures once after upgrading.
 - Wenn die KI-Archivprüfung scheitert, zeigen lokale Regeln ausdrücklich datierte Termine als Vorschläge an, sofern für die Mitteilung keine Termine gespeichert sind. Vorhandene Termine und Entscheidungen bleiben erhalten. Die Archivprüfung zeigt die Anzahl der Mitteilungen mit lokalen Vorschlägen. Frühere KI-Fehler werden nach dem Update einmal erneut geprüft.
 

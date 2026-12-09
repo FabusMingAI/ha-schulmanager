@@ -185,7 +185,8 @@
   // Gefälschtes hass-Objekt: liefert nur die Demo-Daten
   window.hass = {
     callWS: async (msg) => msg.type === "eltern_portal_schulmanager/data" ? { children: msg.child ? children.filter(c => c.key === msg.child) : children, legend: LEGEND, today: TODAY, errors: [],
-        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.19.0", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
+        ...(new URLSearchParams(location.search).has("fallback") ? {schedule_progress:{total:20,pending:0,failed:1,fallback:4,unreadable:2}} : {}),
+        last_update: `${TODAY}T08:15:00+02:00`, version: window.DEMO_VERSION || "0.20.1", repo_url: "https://github.com/FabusMingAI/ha-schulmanager" }
       : msg.type === "eltern_portal_schulmanager/task" ? (children.flatMap(c=>c.tasks).find(t=>t.id===msg.task_id&&t.source==="klassenbuch") || TASK) : msg.type === "eltern_portal_schulmanager/item" ? ITEM
       : msg.type === "eltern_portal_schulmanager/event_links" ? { ics: "#ics", google: "#google" } : {},
     callService: async (domain, service, data) => {

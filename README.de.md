@@ -11,7 +11,7 @@
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Dokumentation für **v0.20.0 (2. Dezember 2026)** aktualisiert; die Dashboard-Screenshots stammen weiterhin aus **v0.19.0**, da dieses Release keine Dashboard-Oberfläche ergänzt. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Dokumentation für **v0.20.1 (9. Dezember 2026)** aktualisiert. Die Vorschau der lokalen Terminvorschläge stammt aus **v0.20.1**, die übrigen Dashboard-Screenshots weiterhin aus **v0.19.0**. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria ist ein privates Hobbyprojekt und steht in keiner Verbindung zum Anbieter des Eltern-Portals. Die Integration liest die Webseiten des Portals aus, weil es keine offizielle Schnittstelle gibt; Änderungen am Portal können einzelne Funktionen jederzeit stören. Nutzung auf eigene Verantwortung, ohne Gewähr. Fehler und Wünsche gerne als [Issue](https://github.com/FabusMingAI/ha-schulmanager/issues) – Antworten kommen, wenn Zeit ist.
@@ -39,7 +39,11 @@ Beim ersten Start nach dem Update wird das gesamte verfügbare Portalarchiv unab
 
 Die bayerischen Ferien von Sommer 2024 bis Sommer 2030 sind offline anhand der amtlichen Ferienordnung hinterlegt. Regulärer Unterricht pausiert während eingeblendeter Ferien. Schulbezogene Abweichungen können durch Ausblenden angepasst werden. Außerhalb dieses Zeitraums ist ein Update erforderlich. [Amtliche Ferienordnung](https://www.gesetze-bayern.de/Content/Document/BayVV_2230_1_1_0_K_13479/true)
 
-Der Fortschritt zeigt ausstehende Prüfungen, Fehler und Mitteilungen mit Anhängen ohne auslesbaren Text. Gespeicherte PDFs werden vollständig gelesen, lange Texte abschnittsweise ausgewertet. Bildanhänge benötigen einen geeigneten KI-Dienst. Bei ausgeschaltetem automatischem Download werden vorhandene Texte und Dateien geprüft. **Archiv erneut prüfen** lädt das verfügbare Archiv erneut und wiederholt auch fehlgeschlagene Auswertungen. Der konfigurierte KI-Dienst wird hierfür auch für ältere Mitteilungen aufgerufen.
+Der Fortschritt zeigt ausstehende Prüfungen, Fehler, Mitteilungen mit lokalen Terminvorschlägen und Mitteilungen mit Anhängen ohne auslesbaren Text. Scheitert die KI-Archivprüfung und sind für die Mitteilung keine Termine gespeichert, bleiben ausdrücklich datierte Termine aus lokalen Regeln als Vorschläge zur Relevanzbestätigung erhalten. Gespeicherte Termine und Benutzerentscheidungen bleiben erhalten. Nach dem Update werden alte KI-Fehler einmal automatisch erneut geprüft; weitere Versuche lassen sich mit **Archiv erneut prüfen** starten.
+
+<img src="docs/images/stundenplan-fallback.png" width="540" alt="Archivfortschritt mit lokalen Terminvorschlägen nach einem KI-Fehler, mit erfundenen Daten">
+
+Gespeicherte PDFs werden vollständig gelesen, lange Texte abschnittsweise ausgewertet. Bildanhänge benötigen einen geeigneten KI-Dienst. Bei ausgeschaltetem automatischem Download werden vorhandene Texte und Dateien geprüft. **Archiv erneut prüfen** lädt das verfügbare Archiv erneut und wiederholt auch fehlgeschlagene Auswertungen. Der konfigurierte KI-Dienst wird hierfür auch für ältere Mitteilungen aufgerufen.
 
 Aktionen für Automationen sind `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` mit `child`, `event_id`, `action` (`hide`, `restore`, `confirm`) und `timetable_options` mit `child`, `messages`, `holidays`.
 

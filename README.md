@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation updated for **v0.20.0 (2 December 2026)**; dashboard screenshots remain from **v0.19.0**, since this release adds no dashboard UI. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation updated for **v0.20.1 (9 December 2026)**. The local-suggestions preview is from **v0.20.1**; other dashboard screenshots remain from **v0.19.0**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -41,7 +41,11 @@ The first start after upgrading fetches the entire available portal archive inde
 
 Bavarian school holidays from summer 2024 through summer 2030 are bundled offline from the official holiday order. Regular lessons pause during displayed holidays. School-specific exceptions can be accommodated by hiding entries. Dates outside this range require an update. [Official holiday order](https://www.gesetze-bayern.de/Content/Document/BayVV_2230_1_1_0_K_13479/true)
 
-Progress includes pending checks, failures and messages with attachments lacking readable text. Stored PDFs are read in full and long texts in chunks. Image attachments require a suitable AI provider. If automatic downloads are disabled, existing text and files are checked. **Archiv erneut prüfen** fetches the available archive again and repeats extraction, including failed checks. The configured AI provider is also invoked for older messages.
+Progress includes pending checks, failures, messages with local date suggestions and messages with attachments lacking readable text. If AI archive analysis fails and the message has no saved appointments, local rules retain explicitly dated events as suggestions for relevance confirmation. Saved appointments and user decisions are preserved. After upgrading, old AI failures are retried once automatically; further retries use **Archiv erneut prüfen**.
+
+<img src="docs/images/stundenplan-fallback.png" width="540" alt="Archive progress with local date suggestions after an AI failure, shown with fictional data">
+
+Stored PDFs are read in full and long texts in chunks. Image attachments require a suitable AI provider. If automatic downloads are disabled, existing text and files are checked. **Archiv erneut prüfen** fetches the available archive again and repeats extraction, including failed checks. The configured AI provider is also invoked for older messages.
 
 Automation actions are `eltern_portal_schulmanager.rescan_schedule`, `timetable_entry` with `child`, `event_id`, `action` (`hide`, `restore`, `confirm`), and `timetable_options` with `child`, `messages`, `holidays`.
 

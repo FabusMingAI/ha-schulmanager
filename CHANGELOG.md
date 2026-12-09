@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- When AI archive analysis fails, show explicit dates found by local rules as suggestions if that message has no saved appointments. Preserve existing appointments and decisions, and show how many messages produced local suggestions. Retry previous AI failures once after upgrading.
+- Wenn die KI-Archivprüfung scheitert, zeigen lokale Regeln ausdrücklich datierte Termine als Vorschläge an, sofern für die Mitteilung keine Termine gespeichert sind. Vorhandene Termine und Entscheidungen bleiben erhalten. Die Archivprüfung zeigt die Anzahl der Mitteilungen mit lokalen Vorschlägen. Frühere KI-Fehler werden nach dem Update einmal erneut geprüft.
+
 ## 0.20.0 – 2026-12-02
 
 - New calendar `calendar.schule_<child>_hausaufgaben` for browsing all class-register homework, past and coming: every stored Klassenbuch entry (also ones already due at the first import) and older imported homework tasks on their due date, done ones marked ✅ and withdrawn ones marked. The open-only school calendar is unchanged. No dashboard tab or card is added automatically; display the calendar using Home Assistant’s calendar view or a manually configured calendar card. Without class-register homework the new calendar stays empty.

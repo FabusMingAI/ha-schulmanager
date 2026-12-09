@@ -21,7 +21,7 @@ const path = require('node:path');
         window.calls = [];
         const card = document.createElement('eltern-portal-schulmanager-stundenplan');
         card.setConfig({child:'anna'});
-        card._data = {today:'2026-12-21',children:[c],schedule_progress:{total:20,pending:3,failed:1,unreadable:2}};
+        card._data = {today:'2026-12-21',children:[c],schedule_progress:{total:20,pending:3,failed:1,fallback:4,unreadable:2}};
         card._sel = {anna:'2026-12-21'};
         card._hass = {callService:async (domain,service,data) => {
           calls.push({service,data});
@@ -39,6 +39,7 @@ const path = require('node:path');
       });
       const card = page.locator('eltern-portal-schulmanager-stundenplan');
       assert.match(await card.locator('ha-card').innerText(),/17 \/ 20 Mitteilungen/);
+      assert.match(await card.locator('ha-card').innerText(),/1 fehlgeschlagen · 4 mit lokalen Terminvorschlägen · 2 mit Anhängen ohne auslesbaren Text/);
       assert.match(await card.locator('ha-card').innerText(),/Vorschlag/);
       assert.equal(await card.locator('.schedule-entry.proposed').count(),1);
       assert.equal(await card.locator('.wk [data-uid="course"]').count(),0);

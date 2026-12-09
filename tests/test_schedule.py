@@ -13,7 +13,7 @@ from custom_components.eltern_portal_schulmanager.analyzer import (
 from custom_components.eltern_portal_schulmanager.const import DOMAIN
 from custom_components.eltern_portal_schulmanager.manager import SchulManager
 from custom_components.eltern_portal_schulmanager.schedule import (
-    clock, holiday_entries, in_holidays, lesson_uid, message_entries, occurrences, rule_events,
+    SCHEDULE_VERSION, clock, holiday_entries, in_holidays, lesson_uid, message_entries, occurrences, rule_events,
 )
 
 MODULE = "custom_components.eltern_portal_schulmanager.manager"
@@ -90,7 +90,7 @@ async def test_archive_backfill_preserves_tasks_read_state_and_resumes(manager):
     assert m.tasks == before and m.items["letter"]["read"] is True
     assert m.items["letter"]["analysis"] == {"status": "archiv"}
     assert len(m.data["events"]) == 1 and not m._schedule_pending()
-    assert m.schedule_progress == {"total": 1, "pending": 0, "failed": 0, "unreadable": 0}
+    assert m.schedule_progress == {"total": 1, "pending": 0, "failed": 0, "fallback": 0, "unreadable": 0}
     uid = next(iter(m.data["events"]))
     m.schedule_action("anna", uid, "hide")
     m.rescan_schedule()
@@ -157,13 +157,33 @@ async def test_calendar_series_skips_holidays_and_uses_end_times(manager):
 async def test_backfill_ai_failure_retry_and_concurrent_edits(manager):
     m = manager
     m.hass.config_entries.async_update_entry(m.entry, options={"ai_task_entity": "ai_task.demo"})
+    item = m.items["letter"]
+    m.data["schedule_scans"]["letter"] = {
+        "version": SCHEDULE_VERSION, "content": m._schedule_content(item),
+        "status": "failed", "method": "regeln", "error": "old error",
+    }
+    assert m.schedule_progress["pending"] == 1
+    with patch(f"{MODULE}.async_extract_schedule", side_effect=AnalyzeError("offline")) as extract:
+        await m._schedule_backfill()
+        await m._schedule_backfill()
+    assert extract.await_count == 1
+    assert m.schedule_progress["fallback"] == 1
+    assert m.schedule_progress["failed"] == 0
+    assert m.data["schedule_scans"]["letter"]["error"] == "offline"
+    assert [ev["status"] for ev in m.data["events"].values()] == ["proposed"]
+    assert not m.child_events("anna")
+
+    m.rescan_schedule()
+    with patch(f"{MODULE}.async_extract_schedule", return_value=[event(status="cancelled")]):
+        await m._schedule_backfill()
+    assert m.schedule_progress["fallback"] == 0
+    assert m.schedule_progress["failed"] == 0
+    saved = deepcopy(m.data["events"])
+    m.rescan_schedule()
     with patch(f"{MODULE}.async_extract_schedule", side_effect=AnalyzeError("offline")):
         await m._schedule_backfill()
     assert m.schedule_progress["failed"] == 1
-    m.rescan_schedule()
-    with patch(f"{MODULE}.async_extract_schedule", return_value=[event()]):
-        await m._schedule_backfill()
-    assert m.schedule_progress["failed"] == 0
+    assert m.data["events"] == saved
     m.rescan_schedule()
     with patch.object(m, "_schedule_context", side_effect=ValueError("unreadable")):
         await m._schedule_backfill()

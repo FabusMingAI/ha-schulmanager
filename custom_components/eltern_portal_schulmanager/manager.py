@@ -48,7 +48,7 @@ from .lesson_changes import lesson_changes, substitutions as lesson_change_subst
 from .recovery import quarantine_archive_imports
 from .schedule import (
     SCHEDULE_VERSION, holiday_entries, identity, in_holidays, lesson_uid,
-    message_entries, occurrences,
+    message_entries, occurrences, rule_events,
 )
 from .classes import concerns_class
 from .const import (
@@ -1222,51 +1222,73 @@ class SchulManager:
                 ctx["body"] = (item.get("body") or "") + "\n\n" + "\n\n".join(texts)
         return ctx
 
+    def _schedule_needs_scan(self, item: dict[str, Any]) -> bool:
+        scan = self._schedule_scan(item)
+        # Older versions recorded AI failures as failed rule scans without saving proposals.
+        legacy_ai_failure = scan.get("status") == "failed" and scan.get("method") == "regeln"
+        return (legacy_ai_failure or scan.get("version") != SCHEDULE_VERSION
+                or scan.get("content") != self._schedule_content(item))
+
     def _schedule_pending(self) -> list[dict[str, Any]]:
-        return [item for item in self.schedule_sources().values()
-                if self._schedule_scan(item).get("version") != SCHEDULE_VERSION
-                or self._schedule_scan(item).get("content") != self._schedule_content(item)]
+        return [item for item in self.schedule_sources().values() if self._schedule_needs_scan(item)]
 
     @property
     def schedule_progress(self) -> dict[str, int]:
-        scans = [self._schedule_scan(i) for i in self.schedule_sources().values()]
-        return {"total": len(scans), "pending": len(self._schedule_pending()),
+        sources = self.schedule_sources()
+        scans = [self._schedule_scan(item) for item in sources.values() if not self._schedule_needs_scan(item)]
+        return {"total": len(sources), "pending": len(sources) - len(scans),
                 "failed": sum(s.get("status") == "failed" for s in scans),
-                "unreadable": sum(bool(i.get("files") and not i.get("text")) for i in self.schedule_sources().values())}
+                "fallback": sum(s.get("status") == "fallback" for s in scans),
+                "unreadable": sum(bool(i.get("files") and not i.get("text")) for i in sources.values())}
 
     async def _schedule_backfill(self) -> None:
         """Resume the entire archive, without generating old tasks or notifications."""
         for item in self._schedule_pending():
             if self._pending():
                 await self._work_queue()
-            content = self._schedule_content(item)
-            if (self._schedule_scan(item).get("content") == content
-                    and self._schedule_scan(item).get("version") == SCHEDULE_VERSION):
+            if not self._schedule_needs_scan(item):
                 continue
+            uid = item["uid"]
+            content = self._schedule_content(item)
             try:
                 ctx = await self._schedule_context(item)
-                method, error = "regeln", None
-                result = None
+                method, error, status = "regeln", None, "done"
                 if ai := self.opt(CONF_AI_ENTITY):
+                    method = "ki"
                     try:
-                        attachments = self._schedule_attachments(item)
-                        result = {"events": await async_extract_schedule(self.hass, ai, ctx, attachments, self.summary_languages)}
-                        method = "ki"
+                        events = await async_extract_schedule(
+                            self.hass, ai, ctx, self._schedule_attachments(item), self.summary_languages
+                        )
                     except AnalyzeError as err:
                         error = str(err)
-                if result is None:
-                    result = analyze_rules(ctx)
+                        status = "failed"
+                        events = rule_events(ctx)
+                else:
+                    events = rule_events(ctx)
                 # A refresh may have replaced the message while the AI was running.
-                if self.schedule_sources().get(item["uid"]) is not item or content != self._schedule_content(item):
+                if self.schedule_sources().get(uid) is not item or content != self._schedule_content(item):
                     continue
-                if not error:
-                    self._replace_events(item, result["events"], method)
-                self.data.setdefault("schedule_scans", {})[item["uid"]] = {"version": SCHEDULE_VERSION, "content": content,
-                                         "status": "failed" if error else "done", "method": method, "error": error}
+                if status == "done":
+                    self._replace_events(item, events, method)
+                elif events:
+                    existing = [ev for ev in self.data["events"].values() if ev.get("item_uid") == uid]
+                    # A rules-only result may omit cancellations or confirmed dates from an earlier scan.
+                    if not existing:
+                        self._replace_events(item, events, "regeln")
+                    if not existing or all(ev.get("method") == "regeln" for ev in existing):
+                        method, status = "regeln", "fallback"
+                self.data.setdefault("schedule_scans", {})[uid] = {
+                    "version": SCHEDULE_VERSION, "content": content,
+                    "status": status, "method": method, "error": error,
+                }
             except Exception as err:  # noqa: BLE001
-                LOGGER.exception("Archiv-Termine aus %s konnten nicht gelesen werden", item["uid"])
-                self.data.setdefault("schedule_scans", {})[item["uid"]] = {"version": SCHEDULE_VERSION, "content": content,
-                                         "status": "failed", "error": str(err)}
+                if self.schedule_sources().get(uid) is not item or content != self._schedule_content(item):
+                    continue
+                LOGGER.exception("Archiv-Termine aus %s konnten nicht gelesen werden", uid)
+                self.data.setdefault("schedule_scans", {})[uid] = {
+                    "version": SCHEDULE_VERSION, "content": content,
+                    "status": "failed", "error": str(err),
+                }
             self._changed()
             await asyncio.sleep(0)
 

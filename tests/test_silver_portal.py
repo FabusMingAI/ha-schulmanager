@@ -80,6 +80,39 @@ async def test_message_detail_missing_rows_and_external_links():
     assert client._extra_messages[0].sent is None
 
 
+async def test_messages_only_fetch_threads_for_selected_child():
+    """A grey row is another child's thread, not another unread state (#69)."""
+    session = Mock(get=Mock(return_value=Response(text='''<div id="message-thread-grid">
+        <div class="row"><div>Lehrer:</div><div><div class="ui segment">Hallo</div></div></div>
+        </div>''')))
+    client = p.SchulPortal(session, "bspgym", "x", "p")
+    row = (
+        '<tr class="message-row {grey}" onclick="showMessageFachlehrer({thread}, 10)">'
+        '<td>Lehrer</td><td></td><td>Kind {owner}</td><td>14.12.2026 10:00</td></tr>'
+    )
+    actual = []
+    for selected in ("7", "8"):
+        session.get.reset_mock()
+        client._student = SimpleNamespace(student_id=selected, messages=[])
+        html = '<table id="messages-fachlehrer-table"><tbody>' + ''.join(
+            row.format(grey="unread" if owner == selected else "unread grey highlighted",
+                       thread=thread, owner=owner)
+            for owner, thread in (("7", 1234), ("8", 1235))
+        ) + '</tbody></table>'
+        await client.async_message_parse(html)
+        assert len(client._extra_messages) == 1
+        item = client._extra_messages[0]
+        assert item.title == f"Kind {selected}"
+        session.get.assert_called_once_with(item.url)
+        actual.append(item.uid)
+    assert actual == ["bspgym-7-nachricht-1234_10", "bspgym-8-nachricht-1235_10"]
+    # A list containing only other children's threads must not load any detail.
+    session.get.reset_mock()
+    await client.async_message_parse(html.replace('message-row unread"', 'message-row unread grey"'))
+    assert not client._extra_messages
+    session.get.assert_not_called()
+
+
 async def test_online_fetch_keeps_optional_errors_scoped():
     # Seed realistic student objects from the dependency's demo, then exercise
     # the online protocol with fully mocked HTTP; no live school is contacted.

@@ -281,6 +281,9 @@ class SchulPortal(ElternPortalAPI):
         soup = bs4.BeautifulSoup(html, self._beautiful_soup_parser)
         rows = soup.select("#messages-fachlehrer-table tbody tr.message-row")
         for row in rows:
+            # The portal only greys out threads belonging to another child.
+            if "grey" in row.get("class", []):
+                continue
             cells = row.find_all("td", recursive=False)
             match = re.search(
                 r"showMessageFachlehrer\((\d+),\s*(\d+)\)", row.get("onclick", "")

@@ -6,7 +6,7 @@ eingerichtete KI-Dienst), ersatzweise über einfache Regeln.
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 import json
 import re
 from typing import Any
@@ -65,6 +65,7 @@ anmelden, antworten, etwas besorgen/mitgeben). Reine Informationen erzeugen kein
 (Schuljahr läuft von September bis Juli).
 - Veranstaltungen, Elternabende, Ausflüge, Schulaufgaben usw. als "termine".
 - Relative Datumsangaben anhand des Datums der Mitteilung auflösen, auch im Archiv.
+- Helferaufrufe und freiwillige Angebote mit Datum als Termin mit optional true erfassen.
 - "sicher" nur true bei eindeutigem Datum UND eindeutiger Teilnahme dieses Kindes.
   Wahlangebote und ungeklärte Kurszugehörigkeit brauchen immer Bestätigung.
   Austausch und Sprachenfahrten immer als optional erfassen: Ein Klassenbrief,
@@ -82,6 +83,8 @@ anmelden, antworten, etwas besorgen/mitgeben). Reine Informationen erzeugen kein
 Jahrgangsstufen (nicht Klasse {classname}), lass ihn weg.
 - Erfinde nichts. Wenn nichts zu tun ist, ist "aufgaben" eine leere Liste.
 
+{date_hints}
+
 --- BETREFF ---
 {title}
 
@@ -98,6 +101,66 @@ def fmt_eur(amount: float | None) -> str:
 
 
 WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+
+_WEEKDAY = "(?:" + "|".join(WEEKDAYS) + r")(?:abend|mittag|nachmittag|vormittag|morgen|früh)?"
+_RE_NEXT_WEEK = re.compile(
+    rf"\b(?:(?:nächste|kommende)\s+Woche\s+(?:am\s+)?(?P<before>{_WEEKDAY})|"
+    rf"(?P<after>{_WEEKDAY})\s+(?:nächster|kommender)\s+Woche)\b", re.I,
+)
+_RE_WEEKDAY = re.compile(
+    rf"\b(?:bis|spätestens|am)\s+(?:(?:spätestens|zum|am|diesen|nächsten|kommenden)\s+)*"
+    rf"(?P<day>{_WEEKDAY})\b", re.I,
+)
+_RE_EXPLICIT_DATE = re.compile(
+    r"^\s*,?\s*(?:\(\s*)?(?:(?:den|dem)\s+)?(?:\(\s*)?(?:\d{1,2}\.|\d{4}-\d{2}-\d{2})", re.I,
+)
+
+
+def _weekday_hints(text: str, sent: Any) -> str:
+    """Give the AI future-date candidates without changing original evidence."""
+    try:
+        start = date.fromisoformat(str(sent)[:10])
+    except ValueError:
+        return ""
+    matches = [(m, True) for m in _RE_NEXT_WEEK.finditer(text)]
+    matches += [(m, False) for m in _RE_WEEKDAY.finditer(text)
+                if not any(m.start() < old.end() and old.start() < m.end() for old, _ in matches)]
+    hints = []
+    for match, next_week in sorted(matches, key=lambda pair: pair[0].start()):
+        after = text[match.end():]
+        if _RE_EXPLICIT_DATE.match(after):
+            continue
+        if not next_week and (
+            re.match(r"\s+(?:in|der|nächster|übernächster|kommender)\b", after, re.I)
+            or re.search(rf"{_WEEKDAY}\s*$", text[:match.start()], re.I)
+        ):
+            continue
+        day_name = (match["before"] or match["after"]) if next_week else match["day"]
+        target = next(i for i, name in enumerate(WEEKDAYS) if day_name.casefold().startswith(name.casefold()))
+        if next_week:
+            delta = 7 - start.weekday() + target
+        else:
+            delta = (target - start.weekday()) % 7
+            if delta == 0:
+                if re.search(r"\b(?:nächsten|kommenden)\b", match[0], re.I):
+                    delta = 7
+                else:
+                    continue  # "bis Freitag" on Friday may mean today or next week.
+        try:
+            resolved = start + timedelta(days=delta)
+        except OverflowError:
+            continue
+        hint = f'- {json.dumps(match[0], ensure_ascii=False)}: {resolved:%d.%m.%Y}'
+        if hint not in hints:
+            hints.append(hint)
+    if not hints:
+        return ""
+    return (
+        "Datumshilfen, berechnet ab dem Datum der Mitteilung (nicht ab heute). "
+        "Nur für zukünftige Aufforderungen/Ankündigungen verwenden, nicht für Rückblicke. "
+        "Ausdrückliche Datumsangaben im Original gehen vor. "
+        "Textbelege immer unverändert aus dem Original übernehmen:\n" + "\n".join(hints)
+    )
 
 
 def _parse_date(value: Any) -> str | None:
@@ -248,6 +311,7 @@ async def async_analyze_ai(
         sent=ctx.get("sent") or "?",
         title=ctx.get("title") or "",
         body=body or "(Inhalt steht im angehängten Dokument)",
+        date_hints=_weekday_hints(body, ctx.get("sent") or ctx.get("sent_date")),
         main_language=LANGUAGE_PROMPT_NAMES[languages[0]],
         summaries_format=", ".join(
             f'"{lang}": "Zusammenfassung auf {LANGUAGE_PROMPT_NAMES[lang]}"' for lang in languages

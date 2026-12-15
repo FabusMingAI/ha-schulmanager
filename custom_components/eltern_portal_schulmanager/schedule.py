@@ -121,7 +121,7 @@ def rule_events(ctx: dict[str, Any]) -> list[dict[str, Any]]:
     sent = ctx.get("sent_date")
     out = []
     for line in text.splitlines():
-        if not re.search(r"ausflug|elternabend|kurs|prüfung|schulaufgabe|veranstaltung|wandertag|konzert|training", line, re.I):
+        if not re.search(r"ausflug|elternabend|kurs|prüfung|schulaufgabe|veranstaltung|wandertag|konzert|training|helfer|freiwillig", line, re.I):
             continue
         for match in re.finditer(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})?", line):
             if not match[3] and not sent:

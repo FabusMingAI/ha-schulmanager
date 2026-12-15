@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Skip greyed-out subject-teacher threads belonging to other children before fetching details (#69). Existing misassigned records are preserved; see the README for cleanup and re-setup implications.
+- Ausgegraute Fachlehrer-Nachrichten anderer Kinder bereits vor dem Detailabruf überspringen (#69). Vorhandene Fehlzuordnungen bleiben gespeichert; Hinweise zu Bereinigung und Neueinrichtung stehen in der README.
+- Give AI analysis message-relative weekday date hints without rewriting source text or evidence (#68). Respect explicit dates and leave ambiguous same-weekday references unresolved. Ask for dated volunteer calls as optional appointments; also retain them as local suggestions when AI is unavailable.
+- Der KI Datumshinweise zu relativen Wochentagen ab dem Mitteilungsdatum geben, ohne Originaltext oder Belege umzuschreiben (#68). Ausdrückliche Daten beachten und mehrdeutige Angaben am selben Wochentag offenlassen. Datierte Helferaufrufe als optionale Termine erfassen lassen; ohne KI auch als lokale Vorschläge erhalten.
+
 ## 0.20.1 – 2026-12-09
 
 - When AI archive analysis fails, show explicit dates found by local rules as suggestions if that message has no saved appointments. Preserve existing appointments and decisions, and show how many messages produced local suggestions. Retry previous AI failures once after upgrading.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.20.2 – 2026-12-15
+
 - Skip greyed-out subject-teacher threads belonging to other children before fetching details (#69). Existing misassigned records are preserved; see the README for cleanup and re-setup implications.
 - Ausgegraute Fachlehrer-Nachrichten anderer Kinder bereits vor dem Detailabruf überspringen (#69). Vorhandene Fehlzuordnungen bleiben gespeichert; Hinweise zu Bereinigung und Neueinrichtung stehen in der README.
 - Give AI analysis message-relative weekday date hints without rewriting source text or evidence (#68). Respect explicit dates and leave ambiguous same-weekday references unresolved. Ask for dated volunteer calls as optional appointments; also retain them as local suggestions when AI is unavailable.

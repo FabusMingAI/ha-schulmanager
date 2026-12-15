@@ -13,7 +13,7 @@ It signs in to the portal itself, stores parent letters and attachments per chil
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Documentation updated for **v0.20.1 (9 December 2026)**. The local-suggestions preview is from **v0.20.1**; other dashboard screenshots remain from **v0.19.0**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Documentation updated for **v0.20.2 (15 December 2026)**. The local-suggestions preview is from **v0.20.1**; other dashboard screenshots remain from **v0.19.0**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria is a private hobby project and is not affiliated with the provider of Eltern-Portal. It reads the portal's web pages because there is no official API, so changes to the portal can break single features at any time. Use at your own risk, without warranty. Bug reports and ideas are welcome as [issues](https://github.com/FabusMingAI/ha-schulmanager/issues) – answers come when time allows.
@@ -183,6 +183,8 @@ Starting with Home Assistant 2026.11, Marketplace replaces HACS and takes over e
 Download the source archive of the [latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest), extract it, copy `custom_components/eltern_portal_schulmanager` to `/config/custom_components/eltern_portal_schulmanager` and restart Home Assistant.
 
 ## Releases and updates
+
+**v0.20.2** fixes subject-teacher message assignment for accounts with multiple children (#69), adds message-relative weekday hints for AI analysis and optional volunteer appointments (#68). Existing misassigned records are not automatically deleted. Update and restart Home Assistant; see [the release notes](CHANGELOG.md#0202--2026-12-15).
 
 **v0.18.1** fixes long dashboard loads and stalls when switching between children. Temporary lesson-change analysis reuses unchanged original evidence in a cache limited to eight entries. Source edits, timetable changes, class changes and date changes automatically trigger a fresh calculation. Task completion and timetable contents are preserved. Restart Home Assistant after updating. [Performance details and verification](docs/DASHBOARD_PERFORMANCE.md).
 

@@ -11,7 +11,7 @@
 
 ![Dashboard](docs/images/dashboard.png)
 
-> Dokumentation für **v0.20.1 (9. Dezember 2026)** aktualisiert. Die Vorschau der lokalen Terminvorschläge stammt aus **v0.20.1**, die übrigen Dashboard-Screenshots weiterhin aus **v0.19.0**. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
+> Dokumentation für **v0.20.2 (15. Dezember 2026)** aktualisiert. Die Vorschau der lokalen Terminvorschläge stammt aus **v0.20.1**, die übrigen Dashboard-Screenshots weiterhin aus **v0.19.0**. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)
 
 > [!NOTE]
 > Eltern Portal Manager Bavaria ist ein privates Hobbyprojekt und steht in keiner Verbindung zum Anbieter des Eltern-Portals. Die Integration liest die Webseiten des Portals aus, weil es keine offizielle Schnittstelle gibt; Änderungen am Portal können einzelne Funktionen jederzeit stören. Nutzung auf eigene Verantwortung, ohne Gewähr. Fehler und Wünsche gerne als [Issue](https://github.com/FabusMingAI/ha-schulmanager/issues) – Antworten kommen, wenn Zeit ist.
@@ -179,6 +179,8 @@ Ab Home Assistant 2026.11 ersetzt Marketplace HACS und übernimmt vorhandene Ins
 Das Quellcode-Archiv des [neuesten Releases](https://github.com/FabusMingAI/ha-schulmanager/releases/latest) herunterladen und entpacken, dann den Ordner `custom_components/eltern_portal_schulmanager` nach `/config/custom_components/eltern_portal_schulmanager` kopieren (Samba, Add-on „File editor“ oder Studio Code Server) und Home Assistant neu starten.
 
 ## Releases und Updates
+
+**v0.20.2** korrigiert die Zuordnung von Fachlehrer-Nachrichten bei mehreren Kindern (#69), ergänzt Wochentags-Datumshinweise für die KI ab dem Mitteilungsdatum und optionale Helfertermine (#68). Bereits gespeicherte Fehlzuordnungen werden nicht automatisch gelöscht. Nach dem Update Home Assistant neu starten; siehe [Release-Hinweise](CHANGELOG.md#0202--2026-12-15).
 
 **v0.18.1** behebt lange Ladezeiten und Hänger beim Wechsel zwischen Kindern. Die Auswertung befristeter Unterrichtsänderungen verwendet unveränderte Originalmitteilungen erneut. Der auf acht Einträge begrenzte Speicher wird bei Änderungen an Quellen, Stundenplan, Klasse oder Datum automatisch neu berechnet. Erledigt-Status und Stundenpläne bleiben erhalten. Nach dem Update Home Assistant neu starten. [Technische Details und Prüfung](docs/DASHBOARD_PERFORMANCE.md).
 

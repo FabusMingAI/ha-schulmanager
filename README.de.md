@@ -75,7 +75,7 @@ Jeder Klassenbuchabruf prüft die letzten 30 Tage, die kommenden 7 Tage und ält
 
 | Schritt | Was die Integration tut |
 |---|---|
-| Abruf (alle 30 min) | Elternbriefe, Nachrichten der Fachlehrkräfte, Schwarzes Brett, Umfragen, **Schulaufgaben und Tests**, **Stundenplan**, **Vertretungsplan** und **Krankmeldungen** aus allen Portalen lesen |
+| Abruf (alle 30 min) | Elternbriefe, Nachrichten der Fachlehrkräfte und der Klassenleitung, Schwarzes Brett, Umfragen, **Schulaufgaben und Tests**, **Stundenplan**, **Vertretungsplan** und **Krankmeldungen** aus allen Portalen lesen |
 | Ablage | PDFs und Anhänge unter `Medien › eltern_portal_schulmanager › <Kind> › <Schuljahr>` speichern, z. B. `Anna/2026-27/2026-09-30 Elternbrief - Wandertag.pdf` |
 | Auswertung | Text und PDF-Inhalt an den KI-Dienst von Home Assistant ([AI Task](https://www.home-assistant.io/integrations/ai_task/)) geben: Zusammenfassung, Dringlichkeit, Aufgaben (zahlen, unterschreiben, zurückgeben, mitbringen …), Fälligkeiten, Beträge, IBAN und Verwendungszweck, Termine. Ohne KI gibt es eine einfache Erkennung von Datum und Betrag. |
 | Portal-Aufgaben | Offene Umfragen werden zu „Umfrage beantworten“, Briefe ohne Datei zu „Empfang im Portal bestätigen“. Beide haken sich von selbst ab, sobald das im Portal erledigt ist. |
@@ -371,7 +371,7 @@ währenddessen ausfallen.
 - **Verbindung:** Jeder Abruf nutzt je Schule eine eigene, frische Verbindung. Trennt das Portal sie („Server disconnected“), versucht die Integration es nach ein paar Sekunden noch einmal, bevor sie die zuletzt gelesenen Daten behält.
 - **Krankmeldungen** werden nur gelesen, nie abgeschickt – krankmelden wie gewohnt im Portal.
 - **Klassenbuch:** optionaler Hausaufgabenimport mit eigenem Intervall; siehe [Hausaufgaben](#hausaufgaben-aus-dem-klassenbuch-v0180).
-- **Noch nicht enthalten:** „Kommunikation Eltern/Klassenleitung“ (nur Fachlehrkräfte).
+- **Nachrichten der Klassenleitung** („Kommunikation Eltern/Klassenleitung“) werden zusätzlich zu den Fachlehrer-Nachrichten gelesen. Das Portal zeigt sie als Liste ohne IDs und Detailseiten; jeder Eintrag wird daher über den Zeitstempel (einschließlich Sekunden, sofern vorhanden) und Betreff erkannt und mit dem Absender „Klassenleitung“ gespeichert. Ist die Seite bei einer Schule nicht freigeschaltet, wird sie still übersprungen. Telefon- und E-Mail-Links in Nachrichten bleiben im Text und werden nie als Anhang heruntergeladen.
 - Wer zusätzlich die HACS-Integration `elternportal` nutzt, sollte auf dieselbe `pyelternportal`-Version achten (hier 0.0.27).
 - Dieses Projekt steht in keiner Verbindung zum Eltern-Portal oder dessen Betreiber.
 

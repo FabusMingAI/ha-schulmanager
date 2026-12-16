@@ -45,9 +45,13 @@ MAX_FILE_SIZE = 25 * 1024 * 1024
 # Seite mit den Stundenplankürzeln der Lehrkräfte (Abschnitt in den Schulinformationen)
 TEACHERS_PATH = "service/schulinformationen"
 # Bereiche, die nicht jede Schule anbietet: Netzwerkfehler dort brechen den Abruf nicht ab
-OPTIONAL_SECTIONS = frozenset({"lesson", "substitution", "sicknote", "homework"})
+OPTIONAL_SECTIONS = frozenset({"class_message", "lesson", "substitution", "sicknote", "homework"})
 # Klassenbuch (Hausaufgaben): ein Tag pro Seite, ?cur_date=TT.MM.JJJJ
 KLASSENBUCH_PATH = "service/klassenbuch"
+# Kommunikation Eltern/Klassenleitung (Fachlehrer: meldungen/kommunikation_fachlehrer)
+CLASS_MESSAGES_PATH = "meldungen/kommunikation"
+_CLASS_TITLE_PREFIX_RE = re.compile(r"^\s*Nachricht der Klassenleitung\s*:\s*", re.I)
+_DATE_RE = re.compile(r"\d{2}\.\d{2}\.\d{4}")
 # Recheck retained days to catch late edits; older open days are added below.
 HOMEWORK_DAYS_BACK = 30
 HOMEWORK_DAYS_AHEAD = 7
@@ -150,6 +154,28 @@ def _stable_id(*parts: Any) -> str:
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:12]
 
 
+def _parse_portal_datetime(text: str | None) -> datetime | None:
+    if not text or not (md := _DATE_RE.search(text)):
+        return None
+    mt = re.search(r"\d{2}:\d{2}(?::\d{2})?", text[md.end():]) or re.search(
+        r"\d{2}:\d{2}(?::\d{2})?", text
+    )
+    clock = mt[0] if mt else "00:00"
+    if clock.count(":") == 1:
+        clock += ":00"
+    try:
+        # Seconds distinguish same-subject messages sent within one minute.
+        return datetime.strptime(f"{md[0]} {clock}", "%d.%m.%Y %H:%M:%S")
+    except ValueError:
+        return None
+
+
+def _is_web_link(href: str | None) -> bool:
+    """True für relative und http(s)-Links; False für tel:, mailto:, javascript: usw."""
+    scheme = parse.urlsplit((href or "").strip()).scheme.lower()
+    return scheme in ("", "http", "https")
+
+
 def _filename_from_response(resp: aiohttp.ClientResponse, fallback: str) -> str:
     disp = resp.headers.get("Content-Disposition", "")
     match = re.search(r"filename\*\s*=\s*[^']*''([^;]+)", disp, re.I)
@@ -201,6 +227,7 @@ class SchulPortal(ElternPortalAPI):
         self._timetable: list[dict[str, Any]] = []
         self._subst: dict[str, Any] = {"days": [], "stand": None, "available": False}
         self._extra_messages: list[PortalItem] = []
+        self._class_messages: list[PortalItem] = []
         self._blackboard_items: list[PortalItem] = []
         self._homework: dict[str, list[dict[str, Any]]] = {}
         self.homework_fetch = True
@@ -325,6 +352,80 @@ class SchulPortal(ElternPortalAPI):
                 )
             )
 
+    # ------------------------------------------------------------------
+    # Nachrichten Eltern/Klassenleitung
+    # ------------------------------------------------------------------
+    async def async_class_message_demo(self) -> None:
+        self._class_messages = []
+
+    async def async_class_message_online(self) -> None:
+        self._class_messages = []
+        url = parse.urljoin(self.base_url, CLASS_MESSAGES_PATH)
+        async with self._session.get(url) as resp:
+            if resp.status == 404:
+                # Seite bei dieser Schule nicht freigeschaltet
+                return
+            resp.raise_for_status()
+            html_text = await resp.text()
+        await self.async_class_message_parse(html_text)
+
+    async def async_class_message_parse(self, html_text: str) -> None:
+        """Nachrichten der Klassenleitung auswerten.
+
+        Die Seite zeigt je Nachricht ein Accordion-Paar: ``div.title`` mit
+        Betreff und Datum, ``div.content`` mit dem vollständigen Text. Es gibt
+        keine Detailseiten und keine dauerhaften IDs; die Seite gilt nur für das
+        gerade gewählte Kind.
+        """
+        self._class_messages = []
+        soup = bs4.BeautifulSoup(html_text, self._beautiful_soup_parser)
+        host = parse.urlsplit(self.base_url).netloc
+        for title_tag in soup.select(".ui.accordion > .title"):
+            content = title_tag.find_next_sibling("div", class_="content")
+            if content is None:
+                continue
+            text_tag = title_tag.select_one("span.text") or title_tag
+            title = re.sub(r"\s+", " ", text_tag.get_text(" ", strip=True))
+            date_tag = title_tag.select_one(".pull-right")
+            sent = _parse_portal_datetime(date_tag.get_text(" ", strip=True) if date_tag else title_tag.get_text(" "))
+            subject = _CLASS_TITLE_PREFIX_RE.sub("", title) or "Nachricht der Klassenleitung"
+
+            attachments: list[PortalAttachment] = []
+            for link in content.find_all("a", href=True):
+                href = link["href"]
+                if href.startswith("#") or not _is_web_link(href):
+                    continue  # tel:, mailto: usw.: der Linktext bleibt im Text
+                url = parse.urlsplit(parse.urljoin(self.base_url, href))
+                if url.netloc != host:
+                    link.append(f" ({href})")  # externer Link: im Text behalten
+                    continue
+                if not any(att.href == href for att in attachments):
+                    attachments.append(
+                        PortalAttachment(link.get_text(" ", strip=True) or link.get("title"), href)
+                    )
+            for br in content.find_all("br"):
+                br.replace_with("\n")
+            for para in content.find_all("p"):
+                para.insert_after("\n\n")
+            lines = [line.strip() for line in content.get_text().replace("\xa0", " ").splitlines()]
+            body = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+            native = "kl_" + _stable_id(sent, title)
+            self._class_messages.append(
+                PortalItem(
+                    uid=self._uid(KIND_MESSAGE, native),
+                    kind=KIND_MESSAGE,
+                    title=subject,
+                    body=body,
+                    sent=sent,
+                    sender="Klassenleitung",
+                    url=parse.urljoin(self.base_url, CLASS_MESSAGES_PATH),
+                    version=_stable_id(sent, body, *(a.href for a in attachments)),
+                    attachments=attachments,
+                    meta={"kanal": "klassenleitung", "ungelesen": bool(title_tag.get("data-unread"))},
+                )
+            )
+
     def _parse_message_detail(
         self, html: str
     ) -> tuple[str | None, str, list[PortalAttachment]]:
@@ -348,8 +449,8 @@ class SchulPortal(ElternPortalAPI):
                 continue
             for link in segment.find_all("a", href=True):
                 href = link["href"]
-                if href.startswith(("mailto:", "#", "javascript")):
-                    continue
+                if href.startswith("#") or not _is_web_link(href):
+                    continue  # tel:, mailto: usw.: der Linktext bleibt im Text
                 if href.startswith(("http://", "https://")) and "eltern-portal.org" not in href:
                     link.append(f" ({href})")  # externer Link: im Text behalten
                     continue
@@ -520,12 +621,14 @@ class SchulPortal(ElternPortalAPI):
                 failed: set[str] = set()
                 self._timetable = []
                 self._blackboard_items = []
+                self._class_messages = []
                 self._subst = {"days": [], "stand": None, "available": False}
                 self._homework = {}
                 for name in (
                     "appointment",
                     "letter",
                     "message",
+                    "class_message",
                     "blackboard",
                     "poll",
                     "lesson",
@@ -626,6 +729,7 @@ class SchulPortal(ElternPortalAPI):
                 )
             )
         items.extend(self._extra_messages)
+        items.extend(self._class_messages)
         items.extend(self._blackboard_items)
         for poll in st.polls:
             native = (poll.href or poll.title or "").rsplit("/", 1)[-1]
@@ -654,6 +758,9 @@ class SchulPortal(ElternPortalAPI):
 
     async def _download_item(self, item: PortalItem) -> None:
         for idx, att in enumerate(item.attachments, start=1):
+            if not _is_web_link(att.href):
+                LOGGER.debug("Kein herunterladbarer Anhang, übersprungen: %s", att.href)
+                continue
             url = parse.urljoin(self.base_url, att.href.lstrip("/"))
             try:
                 async with self._session.get(url) as resp:

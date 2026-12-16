@@ -75,7 +75,7 @@ Each homework fetch rechecks the previous 30 days, the coming 7 days and older d
 
 ## Features
 
-- **Reads the portal directly** – parent letters (*Elternbriefe*), messages from teachers, notice board, surveys, **exams and tests** (*Schulaufgaben, Stegreifaufgaben* …), **timetable**, **substitution plan** (*Vertretungsplan*) and **sick notes** (*Krankmeldungen*). Several schools and children with one installation.
+- **Reads the portal directly** – parent letters (*Elternbriefe*), messages from subject teachers and the class teacher, notice board, surveys, **exams and tests** (*Schulaufgaben, Stegreifaufgaben* …), **timetable**, **substitution plan** (*Vertretungsplan*) and **sick notes** (*Krankmeldungen*). Several schools and children with one installation.
 - **Files per child** – PDFs and attachments go to `Media › eltern_portal_schulmanager › <child> › <school year>`.
 - **AI analysis** via Home Assistant's [AI Task](https://www.home-assistant.io/integrations/ai_task/) (Anthropic, OpenAI, Google, Ollama …): summary, urgency, tasks, deadlines, amounts, IBAN and payment reference, appointments. Without AI a simple rule-based detection is used.
 - **Portal tasks** – open surveys become "Umfrage beantworten" and unconfirmed letters become "Empfang im Portal bestätigen"; those tasks complete when the portal reports them as done.
@@ -365,7 +365,7 @@ open locally, but links that lead to the external portal may not work.
 - **Connection:** every fetch uses its own fresh connection per school. If the portal drops it ("Server disconnected"), the integration tries once more after a few seconds before keeping the last known data.
 - **Sick notes** are only read, never submitted – report sickness in the portal as usual.
 - **Class register (Klassenbuch):** opt-in homework import with its own interval; see [Homework](#homework-from-the-class-register-v0180).
-- **Not yet included:** communication with the class teacher (only subject teachers).
+- **Class-teacher messages** (*Kommunikation Eltern/Klassenleitung*) are read in addition to subject-teacher threads. The portal shows them as one list without IDs or detail pages, so each entry is identified by its timestamp (including seconds when provided) and subject and stored with the sender "Klassenleitung". If the page is not enabled for a school, it is skipped silently. Phone and e-mail links in messages stay in the text and are never downloaded as attachments.
 - If you also use the HACS integration `elternportal`, keep both on the same `pyelternportal` version (here 0.0.27).
 - This project is not affiliated with Eltern-Portal or its operator.
 

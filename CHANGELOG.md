@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Also read "Kommunikation Eltern/Klassenleitung" (`meldungen/kommunikation`) in addition to the subject-teacher messages. Each accordion entry becomes a message with sender "Klassenleitung", its date, full text and portal attachments, a stable ID (`kl_…`) and `meta.kanal = "klassenleitung"`. A missing or failing page does not affect the other sections.
+- Zusätzlich zu den Fachlehrer-Nachrichten auch „Kommunikation Eltern/Klassenleitung“ (`meldungen/kommunikation`) auslesen. Jeder Eintrag wird eine Nachricht mit Absender „Klassenleitung“, Datum, vollständigem Text und Portal-Anhängen, stabiler ID (`kl_…`) und `meta.kanal = "klassenleitung"`. Fehlt die Seite oder schlägt sie fehl, bleiben die übrigen Bereiche unberührt.
+
 ## 0.20.2 – 2026-12-15
 
 - Skip greyed-out subject-teacher threads belonging to other children before fetching details (#69). Existing misassigned records are preserved; see the README for cleanup and re-setup implications.

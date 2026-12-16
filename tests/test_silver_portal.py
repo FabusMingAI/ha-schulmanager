@@ -179,3 +179,75 @@ async def test_blackboard_ignores_missing_heading_and_bad_dates():
     assert len(client._blackboard_items) == 1
     assert client._blackboard_items[0].title == "Undated"
     assert client._blackboard_items[0].sent is None
+
+
+
+CLASS_PAGE = """<h2>Kommunikation Eltern/Klassenleitung <small>(Erika Mustermann)</small></h2>
+<a class="ui button" href="meldungen/kommunikation/neu">Neue Kontaktanfrage</a>
+<div class='ui styled fluid accordion'>
+    <div class='title' data-unread="512">
+        <i class="dropdown icon"></i>
+        <span class="ui text blue">
+            Nachricht der Klassenleitung: Wichtelgeschenke            </span>
+        <span class="pull-right">
+            09.12.2026 21:32:05        </span>
+    </div>
+    <div class='content'>
+        <p>Liebe Eltern,
+
+bitte ein Geschenk bis 5&euro; besorgen.
+&nbsp;
+Die &Uuml;bergabe ist am 22.12.
+
+Herzliche Gr&uuml;&szlig;e,
+Frau Beispiel</p>
+        <p><a href="download/77">Liste.pdf</a> <a href="https://example.invalid/info">Info</a></p>
+    </div>
+    <div class='title' >
+        <i class="dropdown icon"></i>
+        <span class="ui text ">Elternanfrage zum Wandertag</span>
+        <span class="pull-right">23.09.2026 18:20:14</span>
+    </div>
+    <div class='content'><p>Treffpunkt 8:30 Uhr.</p></div>
+</div>"""
+
+
+async def test_class_messages_from_accordion():
+    """Kommunikation Eltern/Klassenleitung: Text steht direkt auf der Seite."""
+    session = Mock(get=Mock(return_value=Response(text=CLASS_PAGE)))
+    client = p.SchulPortal(session, "bspgym", "x", "p")
+    client._student = SimpleNamespace(student_id="7", messages=[])
+    await client.async_class_message_online()
+    session.get.assert_called_once_with("https://bspgym.eltern-portal.org/meldungen/kommunikation")
+    first, second = client._class_messages
+    assert first.title == "Wichtelgeschenke"
+    assert first.sender == "Klassenleitung"
+    assert first.sent == datetime(2026, 12, 9, 21, 32)
+    assert first.body.startswith("Liebe Eltern,\n\nbitte ein Geschenk bis 5€ besorgen.")
+    assert "Übergabe ist am 22.12." in first.body and "\n\n\n" not in first.body
+    assert "https://example.invalid/info" in first.body
+    assert [a.href for a in first.attachments] == ["download/77"]
+    assert first.meta == {"kanal": "klassenleitung", "ungelesen": True}
+    assert first.uid.startswith("bspgym-7-nachricht-kl_")
+    assert second.title == "Elternanfrage zum Wandertag"
+    assert second.body == "Treffpunkt 8:30 Uhr."
+    assert second.meta["ungelesen"] is False
+    # Stabile IDs über Abrufe und Lesestatus hinweg, neue Version nur bei Textänderung
+    uids = [i.uid for i in client._class_messages]
+    versions = [i.version for i in client._class_messages]
+    await client.async_class_message_parse(CLASS_PAGE.replace('data-unread="512"', ""))
+    assert [i.uid for i in client._class_messages] == uids
+    assert [i.version for i in client._class_messages] == versions
+    await client.async_class_message_parse(CLASS_PAGE.replace("8:30", "9:00"))
+    assert client._class_messages[1].uid == uids[1]
+    assert client._class_messages[1].version != versions[1]
+    # Keine Nachrichten: leere Liste, kein Fehler
+    await client.async_class_message_parse("<html><h3>Kontaktanfragen</h3></html>")
+    assert client._class_messages == []
+
+
+async def test_class_messages_page_missing_is_silent():
+    client = p.SchulPortal(Mock(get=Mock(return_value=Response(status=404))), "bspgym", "x", "p")
+    client._student = SimpleNamespace(student_id="7", messages=[])
+    await client.async_class_message_online()
+    assert client._class_messages == []

@@ -45,7 +45,7 @@ MAX_FILE_SIZE = 25 * 1024 * 1024
 # Seite mit den Stundenplankürzeln der Lehrkräfte (Abschnitt in den Schulinformationen)
 TEACHERS_PATH = "service/schulinformationen"
 # Bereiche, die nicht jede Schule anbietet: Netzwerkfehler dort brechen den Abruf nicht ab
-OPTIONAL_SECTIONS = frozenset({"lesson", "substitution", "sicknote", "homework"})
+OPTIONAL_SECTIONS = frozenset({"class_message", "lesson", "substitution", "sicknote", "homework"})
 # Klassenbuch (Hausaufgaben): ein Tag pro Seite, ?cur_date=TT.MM.JJJJ
 KLASSENBUCH_PATH = "service/klassenbuch"
 # Kommunikation Eltern/Klassenleitung (Fachlehrer: meldungen/kommunikation_fachlehrer)
@@ -157,9 +157,15 @@ def _stable_id(*parts: Any) -> str:
 def _parse_portal_datetime(text: str | None) -> datetime | None:
     if not text or not (md := _DATE_RE.search(text)):
         return None
-    mt = re.search(r"\d{2}:\d{2}", text[md.end():]) or re.search(r"\d{2}:\d{2}", text)
+    mt = re.search(r"\d{2}:\d{2}(?::\d{2})?", text[md.end():]) or re.search(
+        r"\d{2}:\d{2}(?::\d{2})?", text
+    )
+    clock = mt[0] if mt else "00:00"
+    if clock.count(":") == 1:
+        clock += ":00"
     try:
-        return datetime.strptime(f"{md[0]} {mt[0] if mt else '00:00'}", "%d.%m.%Y %H:%M")
+        # Seconds distinguish same-subject messages sent within one minute.
+        return datetime.strptime(f"{md[0]} {clock}", "%d.%m.%Y %H:%M:%S")
     except ValueError:
         return None
 

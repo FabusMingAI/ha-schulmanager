@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Isolate class-teacher page timeouts and HTTP errors from the other portal sections, and preserve timestamp seconds to distinguish same-subject messages sent within one minute.
+- Timeouts und HTTP-Fehler der Klassenleitungsseite beeinträchtigen die übrigen Portalbereiche nicht; Zeitstempel behalten die Sekunden, damit gleich betitelte Nachrichten innerhalb einer Minute unterscheidbar bleiben.
+
 - Also read "Kommunikation Eltern/Klassenleitung" (`meldungen/kommunikation`) in addition to the subject-teacher messages. Each accordion entry becomes a message with sender "Klassenleitung", its date, full text and portal attachments, a stable ID (`kl_…`) and `meta.kanal = "klassenleitung"`. A missing or failing page does not affect the other sections.
 - Zusätzlich zu den Fachlehrer-Nachrichten auch „Kommunikation Eltern/Klassenleitung“ (`meldungen/kommunikation`) auslesen. Jeder Eintrag wird eine Nachricht mit Absender „Klassenleitung“, Datum, vollständigem Text und Portal-Anhängen, stabiler ID (`kl_…`) und `meta.kanal = "klassenleitung"`. Fehlt die Seite oder schlägt sie fehl, bleiben die übrigen Bereiche unberührt.
 - Stop treating `tel:`, `sms:` and other non-web links in messages as attachments. They were retried on every poll and logged "Download tel:… fehlgeschlagen"; the link text stays in the message body.

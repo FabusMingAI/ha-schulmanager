@@ -371,7 +371,7 @@ währenddessen ausfallen.
 - **Verbindung:** Jeder Abruf nutzt je Schule eine eigene, frische Verbindung. Trennt das Portal sie („Server disconnected“), versucht die Integration es nach ein paar Sekunden noch einmal, bevor sie die zuletzt gelesenen Daten behält.
 - **Krankmeldungen** werden nur gelesen, nie abgeschickt – krankmelden wie gewohnt im Portal.
 - **Klassenbuch:** optionaler Hausaufgabenimport mit eigenem Intervall; siehe [Hausaufgaben](#hausaufgaben-aus-dem-klassenbuch-v0180).
-- **Nachrichten der Klassenleitung** („Kommunikation Eltern/Klassenleitung“) werden zusätzlich zu den Fachlehrer-Nachrichten gelesen. Das Portal zeigt sie als Liste ohne IDs und Detailseiten; jeder Eintrag wird daher über Datum und Betreff erkannt und mit dem Absender „Klassenleitung“ gespeichert. Ist die Seite bei einer Schule nicht freigeschaltet, wird sie still übersprungen. Telefon- und E-Mail-Links in Nachrichten bleiben im Text und werden nie als Anhang heruntergeladen.
+- **Nachrichten der Klassenleitung** („Kommunikation Eltern/Klassenleitung“) werden zusätzlich zu den Fachlehrer-Nachrichten gelesen. Das Portal zeigt sie als Liste ohne IDs und Detailseiten; jeder Eintrag wird daher über den Zeitstempel (einschließlich Sekunden, sofern vorhanden) und Betreff erkannt und mit dem Absender „Klassenleitung“ gespeichert. Ist die Seite bei einer Schule nicht freigeschaltet, wird sie still übersprungen. Telefon- und E-Mail-Links in Nachrichten bleiben im Text und werden nie als Anhang heruntergeladen.
 - Wer zusätzlich die HACS-Integration `elternportal` nutzt, sollte auf dieselbe `pyelternportal`-Version achten (hier 0.0.27).
 - Dieses Projekt steht in keiner Verbindung zum Eltern-Portal oder dessen Betreiber.
 

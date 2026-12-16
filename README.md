@@ -365,7 +365,7 @@ open locally, but links that lead to the external portal may not work.
 - **Connection:** every fetch uses its own fresh connection per school. If the portal drops it ("Server disconnected"), the integration tries once more after a few seconds before keeping the last known data.
 - **Sick notes** are only read, never submitted – report sickness in the portal as usual.
 - **Class register (Klassenbuch):** opt-in homework import with its own interval; see [Homework](#homework-from-the-class-register-v0180).
-- **Class-teacher messages** (*Kommunikation Eltern/Klassenleitung*) are read in addition to subject-teacher threads. The portal shows them as one list without IDs or detail pages, so each entry is identified by its date and subject and stored with the sender "Klassenleitung". If the page is not enabled for a school, it is skipped silently. Phone and e-mail links in messages stay in the text and are never downloaded as attachments.
+- **Class-teacher messages** (*Kommunikation Eltern/Klassenleitung*) are read in addition to subject-teacher threads. The portal shows them as one list without IDs or detail pages, so each entry is identified by its timestamp (including seconds when provided) and subject and stored with the sender "Klassenleitung". If the page is not enabled for a school, it is skipped silently. Phone and e-mail links in messages stay in the text and are never downloaded as attachments.
 - If you also use the HACS integration `elternportal`, keep both on the same `pyelternportal` version (here 0.0.27).
 - This project is not affiliated with Eltern-Portal or its operator.
 

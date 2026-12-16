@@ -222,7 +222,7 @@ async def test_class_messages_from_accordion():
     first, second = client._class_messages
     assert first.title == "Wichtelgeschenke"
     assert first.sender == "Klassenleitung"
-    assert first.sent == datetime(2026, 12, 9, 21, 32)
+    assert first.sent == datetime(2026, 12, 9, 21, 32, 5)
     assert first.body.startswith("Liebe Eltern,\n\nbitte ein Geschenk bis 5€ besorgen.")
     assert "Übergabe ist am 22.12." in first.body and "\n\n\n" not in first.body
     assert "https://example.invalid/info" in first.body
@@ -279,3 +279,83 @@ async def test_phone_and_mail_links_are_not_attachments():
     await client._download_item(stored)
     session.get.assert_not_called()
     assert not stored.files
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("09.12.2026 21:32:05", datetime(2026, 12, 9, 21, 32, 5)),
+    ("09.12.2026 21:32", datetime(2026, 12, 9, 21, 32)),
+    ("09.12.2026", datetime(2026, 12, 9)),
+    ("21:32:05 am 09.12.2026", datetime(2026, 12, 9, 21, 32, 5)),
+    ("31.02.2026 21:32:05", None),
+    ("09.12.2026 25:32:05", None),
+    ("09.12.2026 21:32:99", None),
+    (None, None),
+    ("undated", None),
+])
+def test_class_message_datetime_precision_and_fallbacks(value, expected):
+    assert p._parse_portal_datetime(value) == expected
+
+
+async def test_same_subject_class_messages_keep_distinct_stable_ids():
+    client = p.SchulPortal(Mock(), "bspgym", "x", "p")
+    client._student = SimpleNamespace(student_id="7", messages=[])
+    entries = [
+        '<div class="title"><span class="text">Info</span>'
+        f'<span class="pull-right">09.12.2026 21:32:{second}</span></div>'
+        f'<div class="content"><p>{body}</p></div>'
+        for second, body in (("05", "First message"), ("45", "Second message"))
+    ]
+    page = '<div class="ui accordion">' + ''.join(entries) + '</div>'
+    await client.async_class_message_parse(page)
+    ids = {item.body: item.uid for item in client._class_messages}
+    assert len(set(ids.values())) == 2
+    # Portal order and repeated fetches must not change either identity.
+    await client.async_class_message_parse(
+        '<div class="ui accordion">' + ''.join(reversed(entries)) + '</div>'
+    )
+    assert {item.body: item.uid for item in client._class_messages} == ids
+    # Identical messages for another child must remain separate as well.
+    client._student = SimpleNamespace(student_id="8", messages=[])
+    await client.async_class_message_parse(page)
+    assert not set(ids.values()) & {item.uid for item in client._class_messages}
+
+
+@pytest.mark.parametrize("failure", ["timeout", "disconnect", 403, 500])
+async def test_class_message_failure_does_not_abort_online_fetch(failure):
+    """Exercise the full fetch, including later sections and every child."""
+    response = Response()
+    session = Mock(get=Mock(return_value=response))
+    if failure == "timeout":
+        session.get.side_effect = TimeoutError("class page timed out")
+    elif failure == "disconnect":
+        session.get.side_effect = aiohttp.ServerDisconnectedError()
+    else:
+        response.raise_for_status.side_effect = aiohttp.ClientResponseError(
+            Mock(real_url="https://bspgym.eltern-portal.org/meldungen/kommunikation"),
+            (), status=failure,
+        )
+    client = p.SchulPortal(session, "demo", "x", "p")
+    await client.async_base_demo()
+    await client.async_login_demo()
+    child_ids = [str(student.student_id) for student in client.students]
+    assert child_ids
+    client._demo = False
+    client.school = "bspgym"
+    client.homework_fetch = False
+    for section in ("appointment", "letter", "message", "blackboard", "poll", "lesson", "substitution", "sicknote"):
+        setattr(client, f"async_{section}_online", AsyncMock())
+    with patch.object(client, "async_base_online", new=AsyncMock()), \
+         patch.object(client, "async_login_online", new=AsyncMock()), \
+         patch.object(client, "async_set_child_online", new=AsyncMock()), \
+         patch.object(client, "async_course_registrations_online", new=AsyncMock(return_value=[])), \
+         patch.object(p.ElternPortalAPI, "async_logout_online", new=AsyncMock()) as logout:
+        result = await client.async_fetch()
+    assert [str(child.student_id) for child in result.children] == child_ids
+    assert len(result.errors) == len(child_ids)
+    assert all(error.startswith("class_message: nicht verfügbar") for error in result.errors)
+    assert client.async_poll_online.await_count == len(child_ids)
+    assert client.async_sicknote_online.await_count == len(child_ids)
+    assert all(child.timetable == [] for child in result.children)
+    assert all(child.course_registrations == [] for child in result.children)
+    logout.assert_awaited_once()
+    assert not client._keep_session and client._student is None

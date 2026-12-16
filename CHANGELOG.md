@@ -2,13 +2,21 @@
 
 ## Unreleased
 
-- Isolate class-teacher page timeouts and HTTP errors from the other portal sections, and preserve timestamp seconds to distinguish same-subject messages sent within one minute.
-- Timeouts und HTTP-Fehler der Klassenleitungsseite beeinträchtigen die übrigen Portalbereiche nicht; Zeitstempel behalten die Sekunden, damit gleich betitelte Nachrichten innerhalb einer Minute unterscheidbar bleiben.
+## 0.21.0 – 2026-12-16
 
-- Also read "Kommunikation Eltern/Klassenleitung" (`meldungen/kommunikation`) in addition to the subject-teacher messages. Each accordion entry becomes a message with sender "Klassenleitung", its date, full text and portal attachments, a stable ID (`kl_…`) and `meta.kanal = "klassenleitung"`. A missing or failing page does not affect the other sections.
-- Zusätzlich zu den Fachlehrer-Nachrichten auch „Kommunikation Eltern/Klassenleitung“ (`meldungen/kommunikation`) auslesen. Jeder Eintrag wird eine Nachricht mit Absender „Klassenleitung“, Datum, vollständigem Text und Portal-Anhängen, stabiler ID (`kl_…`) und `meta.kanal = "klassenleitung"`. Fehlt die Seite oder schlägt sie fehl, bleiben die übrigen Bereiche unberührt.
-- Stop treating `tel:`, `sms:` and other non-web links in messages as attachments. They were retried on every poll and logged "Download tel:… fehlgeschlagen"; the link text stays in the message body.
-- `tel:`-, `sms:`- und andere Nicht-Web-Links in Nachrichten nicht mehr als Anhang behandeln. Sie wurden bei jedem Abruf erneut versucht und als „Download tel:… fehlgeschlagen“ protokolliert; der Linktext bleibt im Nachrichtentext.
+### English
+
+- Import messages from **Kommunikation Eltern/Klassenleitung**, including their subject, timestamp, full text and portal attachments, alongside existing subject-teacher messages (#72).
+- Keep class-teacher page timeouts, disconnects and HTTP errors isolated so the other portal sections continue to update. Preserve timestamp seconds to distinguish same-subject messages sent within one minute.
+- Stop treating telephone, SMS and email links as downloadable attachments. Their visible text remains in the message, and existing non-web attachments no longer cause repeated download attempts.
+- A big thank-you to **@olivermacholz** for the thoughtful suggestion, the helpful implementation and the practical feedback that made this improvement possible!
+
+### Deutsch
+
+- Nachrichten aus **Kommunikation Eltern/Klassenleitung** werden jetzt zusätzlich zu den Fachlehrer-Nachrichten importiert – mit Betreff, Zeitstempel, vollständigem Text und Portal-Anhängen (#72).
+- Timeouts, Verbindungsabbrüche und HTTP-Fehler der Klassenleitungsseite beeinträchtigen die übrigen Portalbereiche nicht. Zeitstempel behalten die Sekunden, damit gleich betitelte Nachrichten innerhalb einer Minute getrennt bleiben.
+- Telefon-, SMS- und E-Mail-Links werden nicht mehr als Anhänge heruntergeladen. Ihr sichtbarer Text bleibt erhalten; auch vorhandene Nicht-Web-Anhänge verursachen keine wiederholten Downloadversuche mehr.
+- Ein herzliches Dankeschön an **@olivermacholz** für die nette Anregung, die hilfreiche Umsetzung und die Rückmeldungen aus der Praxis, die diese Verbesserung ermöglicht haben!
 
 ## 0.20.2 – 2026-12-15
 

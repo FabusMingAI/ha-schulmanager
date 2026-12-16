@@ -164,6 +164,12 @@ def _parse_portal_datetime(text: str | None) -> datetime | None:
         return None
 
 
+def _is_web_link(href: str | None) -> bool:
+    """True für relative und http(s)-Links; False für tel:, mailto:, javascript: usw."""
+    scheme = parse.urlsplit((href or "").strip()).scheme.lower()
+    return scheme in ("", "http", "https")
+
+
 def _filename_from_response(resp: aiohttp.ClientResponse, fallback: str) -> str:
     disp = resp.headers.get("Content-Disposition", "")
     match = re.search(r"filename\*\s*=\s*[^']*''([^;]+)", disp, re.I)
@@ -381,8 +387,8 @@ class SchulPortal(ElternPortalAPI):
             attachments: list[PortalAttachment] = []
             for link in content.find_all("a", href=True):
                 href = link["href"]
-                if href.startswith(("mailto:", "#", "javascript")):
-                    continue
+                if href.startswith("#") or not _is_web_link(href):
+                    continue  # tel:, mailto: usw.: der Linktext bleibt im Text
                 url = parse.urlsplit(parse.urljoin(self.base_url, href))
                 if url.netloc != host:
                     link.append(f" ({href})")  # externer Link: im Text behalten
@@ -437,8 +443,8 @@ class SchulPortal(ElternPortalAPI):
                 continue
             for link in segment.find_all("a", href=True):
                 href = link["href"]
-                if href.startswith(("mailto:", "#", "javascript")):
-                    continue
+                if href.startswith("#") or not _is_web_link(href):
+                    continue  # tel:, mailto: usw.: der Linktext bleibt im Text
                 if href.startswith(("http://", "https://")) and "eltern-portal.org" not in href:
                     link.append(f" ({href})")  # externer Link: im Text behalten
                     continue
@@ -746,6 +752,9 @@ class SchulPortal(ElternPortalAPI):
 
     async def _download_item(self, item: PortalItem) -> None:
         for idx, att in enumerate(item.attachments, start=1):
+            if not _is_web_link(att.href):
+                LOGGER.debug("Kein herunterladbarer Anhang, übersprungen: %s", att.href)
+                continue
             url = parse.urljoin(self.base_url, att.href.lstrip("/"))
             try:
                 async with self._session.get(url) as resp:

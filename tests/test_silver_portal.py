@@ -251,3 +251,31 @@ async def test_class_messages_page_missing_is_silent():
     client._student = SimpleNamespace(student_id="7", messages=[])
     await client.async_class_message_online()
     assert client._class_messages == []
+
+
+async def test_phone_and_mail_links_are_not_attachments():
+    """tel:-Links wurden als Anhang behandelt und bei jedem Abruf erneut geladen."""
+    client = p.SchulPortal(Mock(), "bspgym", "x", "p")
+    markup = '''<div id="message-thread-grid"><div class="row"><div>Lehrer:</div><div><div class="ui segment">
+    Bitte anrufen: <a href="tel:0160/ 1234567">0160/ 1234567</a> oder
+    <a href="TEL:+49891234">089 1234</a>, <a href="sms:0160">SMS</a>, <a href="mailto:x@example.invalid">Mail</a>
+    <a href="download/1">file.pdf</a></div></div></div></div>'''
+    _, body, attachments = client._parse_message_detail(markup)
+    assert [a.href for a in attachments] == ["download/1"]
+    assert "0160/ 1234567" in body and "089 1234" in body and "(tel:" not in body
+    # Klassenleitung: gleiche Regel
+    client._student = SimpleNamespace(student_id="7", messages=[])
+    await client.async_class_message_parse(
+        "<div class='ui accordion'><div class='title'><span class='ui text'>Info</span>"
+        "<span class='pull-right'>01.12.2026 10:00:00</span></div><div class='content'>"
+        "<p>Ruf an: <a href='tel:0160/ 1234567'>0160/ 1234567</a></p></div></div>"
+    )
+    item = client._class_messages[0]
+    assert item.attachments == [] and item.body == "Ruf an: 0160/ 1234567"
+    # Bereits gespeicherte tel:-Anhänge werden nicht mehr angefragt
+    session = Mock(get=Mock())
+    client = p.SchulPortal(session, "bspgym", "x", "p")
+    stored = p.PortalItem("id", "nachricht", "T", "", None, "", attachments=[p.PortalAttachment("Tel", "tel:0160/ 1234567")])
+    await client._download_item(stored)
+    session.get.assert_not_called()
+    assert not stored.files

@@ -17,7 +17,7 @@ const path=require("node:path");
     const card=document.createElement("eltern-portal-schulmanager-"+tag);
     card.setConfig({view:"day"});
     document.body.append(card);
-    card.hass={callWS:async()=>data,connection:{}};
+    card.hass={callWS:async()=>data,connection:{subscribeMessage:async()=>()=>{}}};
     window.card=card;
    },tag);
    await page.waitForFunction(()=>!location.search.includes("sm_week"),null,{timeout:3000}).catch(()=>{throw Error(JSON.stringify(errors))});

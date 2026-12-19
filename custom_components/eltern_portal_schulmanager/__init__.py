@@ -49,6 +49,7 @@ from .const import (
     TASK_TYPES,
 )
 from .manager import SchulManager
+from .widget import WidgetView
 
 type SchulConfigEntry = ConfigEntry[SchulManager]
 
@@ -185,6 +186,7 @@ def _quote(name: str) -> str:
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(SchulFileView())
     hass.http.register_view(SchulIcsView())
+    hass.http.register_view(WidgetView())
     card = await hass.async_add_executor_job(_card_path)
     await hass.http.async_register_static_paths(
         [

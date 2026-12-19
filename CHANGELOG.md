@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.22.0 – 2026-12-19
+
+### English
+
+- Add an optional [Scriptable timetable](https://github.com/FabusMingAI/ha-schulmanager/tree/v0.22.0/extras/ios) for iPhone with separate weekly widgets per child, exam markers, substitutions and adjusted end times.
+- Add an authenticated, read-only snapshot for accounts with access to the three required entities. The built-in dashboard now opens the requested child and week directly.
+- Restart Home Assistant after updating. Install the iPhone script separately. Remove the prototype schulwoche-link.js resource if present.
+
+### Deutsch
+
+- Optionaler [iPhone-Stundenplan für Scriptable](https://github.com/FabusMingAI/ha-schulmanager/tree/v0.22.0/extras/ios) mit Wochenansicht je Kind, Prüfungsmarkierungen, Vertretungen und angepassten Schlusszeiten.
+- Die neue Leseschnittstelle prüft die Berechtigungen für alle drei benötigten Entitäten. Das Dashboard öffnet direkt die gewählte Woche des Kindes.
+- Home Assistant nach dem Update neu starten. Das Skript auf dem iPhone separat installieren. Die bisherige Testressource schulwoche-link.js gegebenenfalls entfernen.
+
 ## 0.21.0 – 2026-12-16
 
 ### English

@@ -9,6 +9,8 @@
 
 **Eltern Portal Manager Bavaria** (früher *Schulmanager*) holt alle Mitteilungen aus dem **[Eltern-Portal](https://www.eltern-portal.org)** selbst ab, legt Elternbriefe und Anhänge pro Kind ab, lässt eine KI daraus Aufgaben, Fristen, Zahlungen und Termine herauslesen und erinnert euch rechtzeitig: per Push aufs Handy, morgens als Tagesübersicht, per Sprachansage und als Ampel im Dashboard. Mehrere Kinder und Schulen laufen in einer Installation.
 
+**Neu ab 0.22.0** · [iPhone-Wochenstundenplan mit Scriptable](extras/ios/README.md) mit Kindererkennung, Prüfungen, Vertretungen und direktem Sprung zur gewählten Woche.
+
 ![Dashboard](docs/images/dashboard.png)
 
 > Dokumentation für **v0.20.2 (15. Dezember 2026)** aktualisiert. Die Vorschau der lokalen Terminvorschläge stammt aus **v0.20.1**, die übrigen Dashboard-Screenshots weiterhin aus **v0.19.0**. Die Screenshots zeigen die enthaltenen Karten mit erfundenen Daten, ohne Verbindung zu einem echten Schulkonto. [Aktuelles Release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)

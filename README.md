@@ -11,6 +11,8 @@
 
 It signs in to the portal itself, stores parent letters and attachments per child, lets an AI read out what you actually have to do (sign, pay, return, bring along …) and reminds you in time.
 
+**New in 0.22.0** · [iPhone timetable for Scriptable](extras/ios/README.md#iphone-weekly-timetable) with child discovery, exams, substitutions and direct navigation to a selected week.
+
 ![Dashboard](docs/images/dashboard.png)
 
 > Documentation updated for **v0.20.2 (15 December 2026)**. The local-suggestions preview is from **v0.20.1**; other dashboard screenshots remain from **v0.19.0**. The screenshots render the included cards with fictional data; they do not show a live school account. [Latest release](https://github.com/FabusMingAI/ha-schulmanager/releases/latest)

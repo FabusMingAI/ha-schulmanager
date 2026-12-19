@@ -8,7 +8,7 @@
  *   view: week           # nur Stundenplan: mit Wochenansicht starten (Standard: Tag)
  */
 (() => {
-  const VERSION = "0.21.0";
+  const VERSION = "0.22.0";
   // Domain der Integration (bis 0.13: „schulmanager“, umbenannt wegen Namensgleichheit mit „Schulmanager Online“)
   const DOMAIN = "eltern_portal_schulmanager";
   const NAME = "Eltern Portal Manager Bavaria";
@@ -387,8 +387,42 @@
       if (refreshDialog && this._dialog && !this._editing && !this._hasSelection()) this._reopen();
     }
 
+    _openWidgetWeek(url) {
+      const q = url.searchParams;
+      const child = q.get("sm_child");
+      const monday = q.get("sm_week");
+      if (!child || !monday || q.has("sm_item") || q.has("sm_task") ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(monday) || !this._data?.today ||
+          (this._config?.child && this._config.child !== child) ||
+          !this._data.children.some(c => c.key === child)) return;
+      const target = new Date(monday + "T00:00Z");
+      const base = weekMonday(this._data.today);
+      const offset = (target.getTime() - Date.parse(base + "T00:00Z")) / 604800000;
+      if (!Number.isInteger(offset) || Math.abs(offset) > 54 ||
+          target.toISOString().slice(0, 10) !== monday) return;
+      const agenda = this.localName === "eltern-portal-schulmanager-agenda";
+      if (agenda && this._agendaFilter !== "timetable") {
+        this._agendaFilter = "timetable";
+        this._render();
+      }
+      const plan = agenda ? this._planCards?.get(child) : this;
+      if (!plan) return;
+      plan._wkOff = {...plan._wkOff, [child]: offset};
+      plan._week = {...plan._week, [child]: true};
+      plan._render();
+      q.delete("sm_child");
+      q.delete("sm_week");
+      history.replaceState(history.state, "", url.href);
+      requestAnimationFrame(() => {
+        if (plan.isConnected) plan.scrollIntoView({block: "start"});
+      });
+    }
+
     async _handleNotificationLink() {
-      // Task/message and unified agenda cards handle links; timetables/footers do not.
+      if (this.isConnected && this._hass && this._data && window.location.search.includes("sm_week=") &&
+          ["eltern-portal-schulmanager-agenda", "eltern-portal-schulmanager-stundenplan"].includes(this.localName)) {
+        this._openWidgetWeek(new URL(window.location.href));
+      }
       if (!["eltern-portal-schulmanager-card", "eltern-portal-schulmanager-agenda"].includes(this.localName) || !this.isConnected || !this._data || !this._hass) return;
       const url = new URL(window.location.href);
       const child = url.searchParams.get("sm_child");

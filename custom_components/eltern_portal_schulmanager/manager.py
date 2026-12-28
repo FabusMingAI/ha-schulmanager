@@ -10,6 +10,8 @@ import hashlib
 import json
 import os
 import re
+import zipfile
+import xml.etree.ElementTree as ET
 from urllib.parse import quote, urlencode, urljoin
 from typing import Any
 
@@ -869,8 +871,9 @@ class SchulManager:
                         "size": len(f.content),
                     }
                 )
-                if ext.lower() == ".pdf" or f.content_type == "application/pdf":
-                    texts.append(_pdf_text(os.path.join(abs_dir, fname)))
+                text = _document_text(os.path.join(abs_dir, fname), f.content_type)
+                saved[-1]["text_extracted"] = bool(text)
+                texts.append(text)
             return saved, "\n\n".join(t for t in texts if t)
 
         saved, text = await self.hass.async_add_executor_job(_write)
@@ -1167,7 +1170,7 @@ class SchulManager:
         error = None
         result = None
         if ai_entity:
-            attachments = self._schedule_attachments(item)
+            attachments = self._schedule_attachments(item, ctx)
             try:
                 result = await async_analyze_ai(
                     self.hass, ai_entity, ctx, attachments, self.summary_languages
@@ -1182,6 +1185,13 @@ class SchulManager:
             result["events"] = await async_extract_schedule(self.hass, ai_entity, ctx, attachments, self.summary_languages)
         if self.items.get(item["uid"]) is not item or content != self._schedule_content(item):
             return
+        if ctx.get("document_text") and not item.get("text"):
+            item["text"] = ctx["document_text"][:MAX_STORED_TEXT]
+            content = self._schedule_content(item)
+        warnings = list(dict.fromkeys([*(result.get("warnings") or []), *(ctx.get("attachment_warnings") or [])]))
+        if warnings:
+            error = " ".join(filter(None, [error, *warnings]))
+            LOGGER.warning("KI-Auswertung unvollständig: %s", error)
         self._apply_analysis(item, result, method)
         item["analysis"] = {
             "status": "fertig",
@@ -1191,6 +1201,7 @@ class SchulManager:
             "category": result["category"],
             "urgency": result["urgency"],
             "error": error,
+            "warnings": warnings,
             "at": dt_util.now().isoformat(),
         }
         self.data.setdefault("schedule_scans", {})[item["uid"]] = {"version": SCHEDULE_VERSION, "content": content,
@@ -1205,21 +1216,37 @@ class SchulManager:
     def _schedule_scan(self, item: dict[str, Any]) -> dict[str, Any]:
         return self.data.get("schedule_scans", {}).get(item["uid"], item.get("schedule_scan", {}))
 
-    def _schedule_attachments(self, item: dict[str, Any]) -> list[dict[str, str]] | None:
-        return [{"media_content_id": self.media_content_id(f["path"]),
-                 "media_content_type": f.get("content_type") or "application/pdf"}
-                for f in item.get("files", [])
-                if not item.get("text") or (f.get("content_type") or "").startswith("image/")] or None
+    def _schedule_attachments(self, item: dict[str, Any], ctx: dict[str, Any] | None = None) -> list[dict[str, str]] | None:
+        extracted = (ctx or {}).get("extracted_attachment_paths", [])
+        attachments = []
+        for file in item.get("files", []):
+            mime = _attachment_type(file["path"], file.get("content_type"))
+            if mime not in AI_ATTACHMENT_TYPES:
+                continue
+            if mime == "application/pdf" and (file["path"] in extracted or (ctx is None and file.get("text_extracted"))):
+                continue
+            attachments.append({"media_content_id": self.media_content_id(file["path"]),
+                                "media_content_type": mime})
+        return attachments or None
 
     async def _schedule_context(self, item: dict[str, Any]) -> dict[str, Any]:
         ctx = self._context(item)
-        pdfs = [f for f in item.get("files", []) if f.get("content_type") == "application/pdf"
-                or str(f.get("path", "")).lower().endswith(".pdf")]
-        if pdfs:
+        documents = [f for f in item.get("files", [])
+                     if _attachment_type(f["path"], f.get("content_type")) in {"application/pdf", DOCX_MIME}]
+        if documents:
             texts = await self.hass.async_add_executor_job(
-                lambda: [_pdf_text(self.file_abspath(f["path"]), max_pages=None) for f in pdfs])
+                lambda: [_document_text(self.file_abspath(f["path"]), f.get("content_type"), max_pages=None)
+                         for f in documents])
+            ctx["extracted_attachment_paths"] = [f["path"] for f, text in zip(documents, texts) if text]
             if any(texts):
-                ctx["body"] = (item.get("body") or "") + "\n\n" + "\n\n".join(texts)
+                ctx["document_text"] = "\n\n".join(text for text in texts if text)
+                ctx["body"] = (item.get("body") or "") + "\n\n" + ctx["document_text"]
+        skipped = [f for f in item.get("files", [])
+                   if f["path"] not in ctx.get("extracted_attachment_paths", [])
+                   and _attachment_type(f["path"], f.get("content_type")) not in
+                   AI_ATTACHMENT_TYPES]
+        if skipped:
+            ctx["attachment_warnings"] = [f"{len(skipped)} Datei-Anhang/Anhänge ohne auslesbaren Text wurden nicht an die KI übergeben."]
         return ctx
 
     def _schedule_needs_scan(self, item: dict[str, Any]) -> bool:
@@ -1257,7 +1284,7 @@ class SchulManager:
                     method = "ki"
                     try:
                         events = await async_extract_schedule(
-                            self.hass, ai, ctx, self._schedule_attachments(item), self.summary_languages
+                            self.hass, ai, ctx, self._schedule_attachments(item, ctx), self.summary_languages
                         )
                     except AnalyzeError as err:
                         error = str(err)
@@ -1268,6 +1295,9 @@ class SchulManager:
                 # A refresh may have replaced the message while the AI was running.
                 if self.schedule_sources().get(uid) is not item or content != self._schedule_content(item):
                     continue
+                if ctx.get("document_text") and not item.get("text"):
+                    item["text"] = ctx["document_text"][:MAX_STORED_TEXT]
+                    content = self._schedule_content(item)
                 if status == "done":
                     self._replace_events(item, events, method)
                 elif events:
@@ -1280,6 +1310,7 @@ class SchulManager:
                 self.data.setdefault("schedule_scans", {})[uid] = {
                     "version": SCHEDULE_VERSION, "content": content,
                     "status": status, "method": method, "error": error,
+                    "warnings": ctx.get("attachment_warnings") or [],
                 }
             except Exception as err:  # noqa: BLE001
                 if self.schedule_sources().get(uid) is not item or content != self._schedule_content(item):
@@ -2838,6 +2869,54 @@ class SchulManager:
             self.data["events"].pop(eid)
         if school in self.data["initialized"]:
             self.data["initialized"].remove(school)
+
+
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MAX_DOCX_XML = 5_000_000
+AI_ATTACHMENT_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"}
+
+
+def _attachment_type(path: str, content_type: str | None) -> str:
+    """Use known extensions even when portals return a generic MIME type."""
+    return {".pdf": "application/pdf", ".docx": DOCX_MIME, ".doc": "application/msword",
+            ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+            ".gif": "image/gif", ".webp": "image/webp"}.get(
+                os.path.splitext(path)[1].lower(), (content_type or "").split(";", 1)[0].strip().lower())
+
+
+def _document_text(path: str, content_type: str | None, max_pages: int | None = 15) -> str:
+    mime = _attachment_type(path, content_type)
+    if mime == "application/pdf":
+        return _pdf_text(path, max_pages=max_pages)
+    if mime == DOCX_MIME:
+        return _docx_text(path)
+    return ""
+
+
+def _docx_text(path: str) -> str:
+    """Read bounded Word body/table text locally; never extract archive paths."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            entry = archive.getinfo("word/document.xml")
+            if entry.file_size > MAX_DOCX_XML:
+                return ""
+            with archive.open(entry) as stream:
+                xml = stream.read(MAX_DOCX_XML + 1)
+            if len(xml) > MAX_DOCX_XML:
+                return ""
+        root = ET.fromstring(xml)
+        w = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        paragraphs = []
+        for paragraph in root.iter(f"{w}p"):
+            text = "".join(node.text or "" if node.tag == f"{w}t" else
+                           "\t" if node.tag == f"{w}tab" else "\n" if node.tag in {f"{w}br", f"{w}cr"} else ""
+                           for node in paragraph.iter())
+            if text.strip():
+                paragraphs.append(text.strip())
+        return "\n".join(paragraphs)
+    except Exception:  # noqa: BLE001 - malformed/unsupported archives must not abort a message.
+        LOGGER.debug("Word-Anhang konnte nicht als Text gelesen werden")
+        return ""
 
 
 def _pdf_text(path: str, max_pages: int | None = 15) -> str:

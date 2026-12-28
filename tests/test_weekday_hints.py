@@ -103,3 +103,43 @@ def test_dated_volunteer_calls_are_local_suggestions(body):
     assert events[0]["status"] == "proposed"
     assert events[0]["details"] == body
     assert not rule_events({"body": "Freiwillige Helfer gesucht."})
+
+
+@pytest.mark.parametrize("sent,body,day,expected", [
+    ("2026-12-03", "Bitte nächste Woche Mittwoch zurückgeben.", "2026-12-10", True),
+    ("2026-12-03", "Bitte nächste Woche Mittwoch zurückgeben.", "2026-12-09", False),
+    ("2026-12-14", "Bitte bis Freitag 8 Euro mitgeben.", "2027-01-01", True),
+    ("2026-12-18", "Bitte bis Freitag abgeben.", "2026-12-25", True),
+    ("2026-12-18", "Bitte bis nächsten Freitag abgeben.", "2026-12-25", False),
+    (None, "Bitte am Montag abgeben.", "2026-12-21", True),
+    ("9999-12-31", "Bitte am Montag abgeben.", "9999-12-31", True),
+    ("2026-12-14", "Bitte bis Freitag zahlen und am Montag abgeben.", "2026-12-18", True),
+])
+async def test_relative_date_contradictions_do_not_confirm_events_or_task_deadlines(hass, sent, body, day, expected):
+    async def answer(call):
+        return {"data": {
+            "aufgaben": [None, {}, {"titel": "Abgeben", "faellig": day, "beleg": body}],
+            "termine": [{"titel": "Abgabe", "datum": day, "beleg": body, "sicher": True},
+                        {"titel": "Absage", "datum": day, "beleg": body, "sicher": True, "abgesagt": True}],
+        }}
+    hass.services.async_register("ai_task", "generate_data", answer, supports_response=SupportsResponse.ONLY)
+    result = await analyzer.async_analyze_ai(hass, "ai_task.test", {"sent": sent, "body": body})
+    assert result["events"][0]["status"] == ("proposed" if expected else "confirmed")
+    assert result["events"][1]["status"] == ("proposed" if expected else "cancelled")
+    assert result["tasks"][0]["due"] == (None if expected else day)
+    if expected:
+        assert "Frist prüfen" in result["tasks"][0]["details"]
+
+
+@pytest.mark.parametrize("evidence,day,review", [
+    ("Bitte bis Freitag zahlen.", "2026-12-18", False),
+    ("Bitte bis Freitag zahlen.", "2027-01-14", True),
+    ("Ausflug am Donnerstag, den 14. Januar.", "2027-01-14", False),
+    ("Bitte", "2026-12-18", True),
+    ("", "2026-12-18", True),
+    ("Bitte bis Freitag (18.12.2026) zahlen.", "2026-12-18", True),
+])
+def test_dates_require_matching_original_evidence(evidence, day, review):
+    body = "Ausflug am Donnerstag, den 14. Januar. Bitte bis Freitag zahlen."
+    assert analyzer._date_needs_review(day, evidence, body, "2026-12-14") is review
+    assert not analyzer._date_needs_review("2027-01-14", "Ausflug am 14.01.", "Ausflug am 14.01.", None)

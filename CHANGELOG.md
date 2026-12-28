@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.22.1 – 2026-12-28
+
 ### English
 
 - Recheck AI weekday dates against original evidence and the message date (#68). Contradictory or ambiguous appointments require confirmation; uncertain task deadlines are withheld with a review note. Date hints now include weekday and ISO date; the source text stays unchanged.

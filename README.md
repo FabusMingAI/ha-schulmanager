@@ -11,6 +11,8 @@
 
 It signs in to the portal itself, stores parent letters and attachments per child, lets an AI read out what you actually have to do (sign, pay, return, bring along …) and reminds you in time.
 
+**Fixed in 0.22.1** · AI weekday date validation and Word attachment extraction. Restart Home Assistant after updating, then explicitly reanalyse affected messages; use **Archiv erneut prüfen** for archived appointments. [Release notes](CHANGELOG.md#0221--2026-12-28).
+
 **New in 0.22.0** · [iPhone timetable for Scriptable](extras/ios/README.md#iphone-weekly-timetable) with child discovery, exams, substitutions and direct navigation to a selected week.
 
 ![Dashboard](docs/images/dashboard.png)

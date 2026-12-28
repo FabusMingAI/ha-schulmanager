@@ -9,6 +9,8 @@
 
 **Eltern Portal Manager Bavaria** (früher *Schulmanager*) holt alle Mitteilungen aus dem **[Eltern-Portal](https://www.eltern-portal.org)** selbst ab, legt Elternbriefe und Anhänge pro Kind ab, lässt eine KI daraus Aufgaben, Fristen, Zahlungen und Termine herauslesen und erinnert euch rechtzeitig: per Push aufs Handy, morgens als Tagesübersicht, per Sprachansage und als Ampel im Dashboard. Mehrere Kinder und Schulen laufen in einer Installation.
 
+**Behoben in 0.22.1** · KI-Wochentagsprüfung und Auswertung von Word-Anhängen. Nach dem Update Home Assistant neu starten und betroffene Mitteilungen ausdrücklich neu auswerten; für archivierte Termine **Archiv erneut prüfen** verwenden. [Release-Hinweise](CHANGELOG.md#0221--2026-12-28).
+
 **Neu ab 0.22.0** · [iPhone-Wochenstundenplan mit Scriptable](extras/ios/README.md) mit Kindererkennung, Prüfungen, Vertretungen und direktem Sprung zur gewählten Woche.
 
 ![Dashboard](docs/images/dashboard.png)

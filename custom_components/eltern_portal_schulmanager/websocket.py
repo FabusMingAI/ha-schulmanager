@@ -139,6 +139,8 @@ def _item_light(m, i: dict[str, Any]) -> dict[str, Any]:
         "sender": i.get("sender"),
         "summary": a.get("summary"),
         "summaries": a.get("summaries") or {},
+        "analysis_warnings": list(dict.fromkeys([*(a.get("warnings") or []),
+            *(m._schedule_scan(i).get("warnings") or [])])),
         "urgency": a.get("urgency"),
         "analysis": a.get("status"),
         "read": bool(i.get("read")),

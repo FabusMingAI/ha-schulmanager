@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### English
+
+- Recheck AI weekday dates against original evidence and the message date (#68). Contradictory or ambiguous appointments require confirmation; uncertain task deadlines are withheld with a review note. Date hints now include weekday and ISO date; the source text stays unchanged.
+- Extract `.docx` body/table text locally and combine it with PDF text (#75). Filter unsupported attachments per file; retry readable text once if the AI provider rejects a media request. Show skipped-attachment warnings in the message dialog.
+- Reanalysis also reads already stored Word attachments. Existing results are not automatically rewritten; reanalyse affected messages or explicitly rescan archived appointments. Tests use synthetic documents and mocked AI responses, not a live model.
+
+### Deutsch
+
+- KI-Wochentagsdaten gegen Originalbeleg und Mitteilungsdatum prüfen (#68). Widersprüchliche oder mehrdeutige Termine bleiben bestätigungspflichtig; unsichere Aufgabenfristen werden mit Prüfhinweis zurückgehalten. Datumshilfen nennen zusätzlich Wochentag und ISO-Datum; der Originaltext bleibt unverändert.
+- `.docx`-Absätze und -Tabellen lokal auslesen und mit PDF-Text kombinieren (#75). Nicht unterstützte Anhänge einzeln ausfiltern; vorhandenen Text einmal erneut auswerten, wenn der KI-Anbieter den Medienaufruf ablehnt. Ausgelassene Anhänge im Mitteilungsdialog anzeigen.
+- Erneute Auswertung liest auch bereits gespeicherte Word-Anhänge. Vorhandene Ergebnisse werden nicht automatisch verändert; betroffene Mitteilungen erneut auswerten oder archivierte Termine ausdrücklich erneut prüfen. Tests verwenden erfundene Dokumente und simulierte KI-Antworten, kein Live-Modell.
+
 ## 0.22.0 – 2026-12-19
 
 ### English

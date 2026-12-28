@@ -780,6 +780,7 @@
           <div class="lbl">${esc(item.kind_label)} · ${fmtDate(item.sent)}${item.sender ? " · " + esc(item.sender) : ""}</div>
           <h3>${esc(item.title)}</h3>
           ${this._summaryHtml(item)}
+          ${(item.analysis_warnings || []).map(w => `<div class="info" role="note">⚠ ${esc(w)}</div>`).join("")}
           <div class="btns">
             ${files.map((f) => `<a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">📄 ${esc(f.name)}</a>${isPdf(f) ? `<button class="btn" data-print="${esc(f.url)}" title="${esc(f.name)} drucken">🖨 Drucken</button>` : ""}`).join("")}
             ${pdf ? `<button class="btn" data-preview="${esc(pdf.url)}">👁 PDF hier anzeigen</button><button class="btn" data-fs="${esc(pdf.url)}">⛶ Vollbild</button>` : ""}
@@ -787,7 +788,7 @@
           </div>
           <div class="pv">${opts.preview && pdf ? `<iframe src="${esc(pdf.url)}" title="Vorschau"></iframe>` : ""}</div>
           ${text ? `<details ${opts.openText ? "open" : ""}><summary>Text der Mitteilung</summary><pre class="tx-body">${esc(text)}</pre><button class="cpb" data-copyfrom=".tx-body">📋 Text kopieren</button></details>` : ""}
-          ${fileText ? `<details><summary>Text aus der PDF</summary><pre class="tx-file">${esc(fileText)}</pre><button class="cpb" data-copyfrom=".tx-file">📋 Text kopieren</button></details>` : ""}
+          ${fileText ? `<details><summary>Text aus Anhängen</summary><pre class="tx-file">${esc(fileText)}</pre><button class="cpb" data-copyfrom=".tx-file">📋 Text kopieren</button></details>` : ""}
         </div>`;
     }
 
